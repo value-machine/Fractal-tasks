@@ -24,6 +24,7 @@ Ask the owner only when the choice can't be derived from the app vision (`docume
 - **Patch on top** — only when the structural fix won't fit the lap (it would push it above size M), so the choice is a workaround now or a bigger lap (`.claude/rules/architecture.md` § Layer consistency). A structural fix that fits is the agent's to take without asking (debt-triggers D4).
 - **Data or irreversible change** — schema or migration shape, deleting or transforming stored data, auth or permission models.
 - **Cost or external service** — paid usage, quotas, third-party calls, privacy.
+- **Bundled outcomes** — a request holds outcomes the owner could judge apart; ask which one the lap owns (`.agents/skills/loop-refine/references/one-piece.md`). The away switch decides it like a true tie.
 
 Everything else: decide, record the choice where it applies, and continue.
 
@@ -38,7 +39,7 @@ Everything else: decide, record the choice where it applies, and continue.
 - One question at a time, multiple choice, at most 4 options (the question tool's limit).
 - Put the recommended option first and label it — usually the one most consistent with the current codebase. Order the rest from lightest to strongest when they are implementation approaches.
 - Optional: offer a UX-impact research option when the user-facing consequences are unclear. If the owner picks it, research, explain, then ask the same question again.
-- **The owner decides in chat or by merging the PR, nothing else.** Never make a decision depend on them reading a PR body, a doc or a diff: put what they need into the chat message, as short as it can be. More text means less of it gets read (merge-is-pass D4).
+- **The owner decides in chat, by merging the PR, or on a test board (an orchestrator run or an away stretch), nothing else** (`.agents/skills/loop-orchestrate/references/test-board.md`). Never make a decision depend on them reading a PR body, a doc or a diff: put what they need into the chat message or the board card, as short as it can be. More text means less of it gets read (merge-is-pass D4, test-board D2).
 
 ### Turn ending
 
@@ -48,10 +49,10 @@ Order, when a turn owes the owner something:
 
 1. **Jobs** (only the owner can do them), as prose in chat:
    - Setup: the direct link and the value to enter (§ Handing an action to the owner).
-   - Test: numbered try-steps, each with what the owner should see; both outcomes (`.claude/rules/debugging.md` § User Testing Instructions).
+   - Test: numbered try-steps, each with what the owner should see; both outcomes (`.claude/rules/debugging.md` § User Testing Instructions). During a `loop-orchestrate` run or an away stretch with a test board, the steps live on the board card and chat carries only its link.
 2. **Decision**, last: one question-tool call (§ How to ask), each option saying what happens next.
 
-Away switch: when no other work remains and laps are parked, end with the question tool for the first parked item and name the rest in one line.
+Away switch: when no other work remains, end with the test board link and its run summary line where artifacts exist; every parked question is a card there (`.agents/skills/loop-orchestrate/references/test-board.md`, afk-board D2–D3). Without artifacts, end with the question tool for the first parked item and name the rest in one line.
 
 ### Handing an action to the owner
 
