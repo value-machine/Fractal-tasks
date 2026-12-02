@@ -5,6 +5,114 @@ History of the decisions jobs made: what was chosen, what was rejected, and why.
 - **One heading per job:** `## <job-key> — <branch>`, newest first. The job key is the lap slug (`documentation/jobs/temp_job_<slug>/`). Find the PR from the branch (`gh pr list --head <branch> --state all`) and the first release from the merge commit (`git tag --contains <commit>`).
 - **Cite with the job key:** `(skill-loop D53)`. Ids restart at D1 in every job, so a bare `D53` is ambiguous.
 - **Who writes it:** `loop-ship` appends the lap's closed rows from its scratch `DECISIONS.md` in the ship commit ([`loop-ship`](../.agents/skills/loop-ship/SKILL.md)). Earlier job logs were deleted in #16; only the ones still cited are restored below from `a920c0d^`.
+- **`Lessons:` lines:** a lesson persisted during a job adds `Lessons: Lesson-scope: <repo|harness> — <file § section>` to that job's section ([`meta-learn-lessons`](../.agents/skills/meta-learn-lessons/references/lesson-procedure.md) § 4). `harness` marks a lesson any fork of the harness could use; adoption guides gather those lines.
+
+## afk-board — claude/epic-babbage-2wjwwf
+
+Away-switch work collects on the test board: test cards, question cards, and one run summary when nothing is left to build.
+
+| id | topic | status | choice | source | notes |
+|----|-------|--------|--------|--------|-------|
+| D1 | Away switch uses the board | closed | With the away switch on and artifacts available, Stop 2 handoffs go to a test board even without an orchestrator (run `away-<date>`) | owner | Verdicts stay Pass / Change / Drop, consistent with chat and the orchestrator board |
+| D2 | Parked questions | closed | A question that parks a lap under the away switch becomes a question card with the question tool's options; the pick counts as a chat answer | owner | — |
+| D3 | End of an away stretch or run | closed | One run summary on the board (built, to test, questions, merged without a test with watch lines) and one chat line with the link; no-owner-test merges put their watch line on the board's Done list | owner | Replaces "question tool for the first parked item" where artifacts exist |
+
+## ci-wait — claude/epic-babbage-2wjwwf
+
+Model B threads wait on the first finished CI run that contains their commit instead of chasing cancelled runs.
+
+| id | topic | status | choice | source | notes |
+|----|-------|--------|--------|--------|-------|
+| D1 | Model B CI watching | closed | After each push, a thread runs `pnpm ci:wait <sha>` in the background; a cancelled run is never a failure; on exit 1 it checks the printed commits to see whether its lap broke it. Replaces "report the commit URL and stop" | owner | Built in the boilerplate so B forks get it on sync (owner pick over "fork realigns" and "fix in the fork"). Rejected: dropping cancel-in-progress (cost) |
+| D2 | Which run settles a commit | closed | The oldest completed, non-cancelled, non-skipped `ci.yml` run whose head contains the commit (`git merge-base --is-ancestor`) | loop-plan | `--workflow ci.yml` by default, because `gh run list --branch` also lists Release Please and other workflows |
+
+## foundations — claude/epic-babbage-2wjwwf
+
+Challenge foundations, don't inherit them: compare precedents against the standard technique, treat a wrong foundation as a lesson's cause, label stand-ins, and check the foundation before a third patch of a kind.
+
+| id | topic | status | choice | source | notes |
+|----|-------|--------|--------|--------|-------|
+| D1 | Riding a precedent | closed | Name the standard technique for the requirement and compare the precedent's mechanism against it before riding; a wrong-tool precedent is a reason to fork, and a precedent that should change gets a `Foundation:` task | owner | Ride vs new's "burden of proof is on greenfield" now applies only after this check; it alone steered agents toward inheriting a base |
+| D2 | Lessons from repeated failure | closed | When the foundation is the cause, the lesson is a `Foundation:` task to move to the standard technique plus one per other place on the same foundation; never a guard | owner | Lives in the home ladder's first rung next to "one way" |
+| D3 | Stand-ins in mocks and POCs | closed | Label a stand-in mechanism "stand-in for the look only"; later laps pick the mechanism through D1 | owner | — |
+| D4 | Third patch of a kind | closed | Debt signal I6: before a third guard, limit or exception of the same kind, compare the mechanism with the standard technique; the fix is a replacement | owner | Complements I2 (bending), which fires per patch and splits modules |
+
+## orchestrator-start-approved — claude/eloquent-lovelace-eq19ew
+
+In the Claude app, `start_session` is refused on a turn another session's message began. `loop-orchestrate` queued approved tasks that overlapped a running thread and started them on a later event (often a thread's "merged" report), so the start failed and the orchestrator asked the owner to start work they had already approved.
+
+| id | topic | status | choice | source | notes |
+|----|-------|--------|--------|--------|-------|
+| D1 | When approved tasks start | closed | All of them in the owner's own turn; an overlapping task starts held (`waits-on` tag, ⏸ title) and the existing *Clear* step releases it with a message when its blocker lands. Supersedes the "overlapping tasks queue" part of orchestrator-parallel-laps D9 | owner | Messaging a thread works on a peer-triggered turn; only starting a session doesn't. Rejected: keep queueing and ask the owner each time |
+| D2 | What a held task does before its blocker lands | closed | Refine and plan only; build after the blocker lands and the branch is updated from `main` | owner | Rejected: build now and push only after the blocker lands (faster, but overlap means the same feature area, so more merge conflicts) |
+| D3 | Tasks approved during a thread's turn | closed | Listed as "Not started" in the status line and started on the owner's next message, without asking again | owner | |
+
+## harness-audit-recent-laps — claude/eloquent-lovelace-eq19ew
+
+Coherence audit (`meta-audit-harness`, coherence lens) of the laps since `8cb008e` (#54–#62): 6 contradictions and 13 stale wordings left when a decision changed one file but not its restatements. Also closes the "Stronger skill evals" task.
+
+| id | topic | status | choice | source | notes |
+|----|-------|--------|--------|--------|-------|
+| D1 | Stronger skill evals (from Compound Engineering) | closed | Dropped: covered by existing skills | owner | Contract tests would freeze intentional skill changes that already need owner consent. Testing a skill change is `meta-write-skill` step 5; stale copies are found by this coherence lens. Rejected: contract tests in CI, artifact grading, more eval cases, model evals in CI |
+| D2 | Which audit rows to apply | closed | The 6 blocking rows plus the one-line advisory rows | owner | Also consent for the edits to `agent-behavior`, `git-workflow`, `testing`, `loop-ship`, `loop-verdict`, `router/loop-map` and the references named. Not applied: merging the triple debug-cleanup text, trimming the restated lesson ladder, a sweep field in the check summary, one home for absorbed Foundation tasks (backlog task) |
+| D3 | The one-piece question and the stop list | closed | "Bundled outcomes" joins `agent-behavior` § When to ask; the away switch decides it like a true tie | audit | The question was asked outside the stop list (one-piece-check D3) |
+
+## one-piece-check — claude/eloquent-lovelace-eq19ew
+
+Second Compound Engineering piece for `loop-refine`: before drafting, step 2 checks the request is one piece of work and, when it bundles outcomes the owner could judge apart, asks which one this lap owns (`loop-refine/references/one-piece.md`). From CE `ce-brainstorm`'s coherent-work gate.
+
+| id | topic | status | choice | source | notes |
+|----|-------|--------|--------|--------|-------|
+| D1 | Where the check runs | closed | End of `loop-refine` step 2: after reading, before the draft; procedure in `references/one-piece.md` | loop-refine | clear-winner. Rejected: a new numbered step (renumbers steps 3–9, which five files cite, some several times); step 5 (the brief would already be drafted for the whole bundle); `loop-backlog` (it doesn't read the code, so it can't judge independence) |
+| D2 | What counts as separate outcomes | closed | Two or more outcomes that each have their own success check and that the owner could judge apart: Pass one while changing or dropping another. Not separate: a prerequisite chain (B needs A), parts that only work together, or a request the owner explicitly asked to keep together | loop-refine | clear-winner: Stop 2 has one verdict per PR, so the cost of bundling is a shared verdict. Rejected: CE's "distinct work units" without a test; splitting by size only (step 8 already covers size) |
+| D3 | Ask or decide | closed | Ask one choice question: this lap takes the recommended piece (prerequisite first, else best value per size), another piece, or keep together. Under the away switch it is a true tie: the agent picks by the same order and logs it | loop-refine | The task description says the check adds a Stop 1 question only when a request bundles outcomes. Rejected: always split silently (the owner may want one verdict) |
+| D4 | Where the other pieces go | closed | New backlog tasks right after the current top, as with step 8's size cut (skill-loop D44); under `loop-orchestrate` the thread reports them to the orchestrator, which writes them | loop-refine | clear-winner: one writer of `app-tasks.json` during a run (orchestrator-parallel-laps D3) |
+| D5 | Proof | closed | One eval case: a bundled request leads to exactly one which-piece question before any brief is written | loop-refine | clear-winner: the existing `conflict-asks-once` case has the same shape |
+| D6 | Protected-file consent | closed | Owner approved editing `loop-refine` SKILL.md (step 2 sentence and `Calls` row), a new `references/one-piece.md` and a new eval case | owner | asked in chat before any edit (agent-behavior § Protected Files) |
+
+## test-board — claude/eloquent-lovelace-eq19ew
+
+Under `loop-orchestrate`, Stop 2 moves from chat to one private test board artifact per run (`loop-orchestrate/references/test-board.md`). It holds every test step, the owner's ticks and notes, their Pass / Change / Drop and their messages to the orchestrator, so the orchestrator no longer restates steps between thread reports.
+
+| id | topic | status | choice | source | notes |
+|----|-------|--------|--------|--------|-------|
+| D1 | Scope | closed | Orchestrator runs only; the plain loop keeps the chat handoff | owner | Rejected: a board for every lap |
+| D2 | Where verdicts live (conflict with merge-is-pass D4) | closed | On the board: a verdict there counts like one in chat; `agent-behavior` § How to ask names the board as a third place the owner decides | owner | Rejected: board for steps only, verdicts in chat. The answer was also consent for the loop-orchestrate, loop-verdict and agent-behavior edits |
+| D3 | Chat while a board exists | closed | Board link plus one line per change; steps and verdict questions never restated | loop-refine | clear-winner: restating is the reported problem |
+| D4 | Board storage | closed | Multi-file artifact: fixed page plus `board.json`, saved with the files form of `artifact.publish` | loop-refine | Rejected: `db` capability (doesn't wake the session), regenerating the HTML on every save |
+| D5 | How the orchestrator hears the owner | closed | The board's publish watch, plus a read of the board on every other event | loop-refine | Wake-up from a page save is unverified until the first real run |
+| D6 | Surfaces without artifacts | closed | Keep the `loop-verdict` chat handoff | loop-refine | clear-winner: Cursor and terminals have no Artifact tool |
+| D7 | Who writes which file (from the Fable 5.2 review) | closed | One writer per file: the orchestrator writes `board.json`, the page appends to `owner.json` with `ifMatch`; handled entries are tracked in `board.json`, so owner fields are never cleared | review | Fixes the routine conflict where an orchestrator write dropped the owner's save. Rejected: one shared `board.json` |
+| D8 | When the page saves | closed | Only on a verdict or a message; ticks and notes stay on the device (localStorage, per lap and round) until then, and unsent entries are resent on load | review | A tick-only save would cost a wake-up and an empty turn. Rejected: a Save progress button |
+| D9 | Guarding verdicts | closed | Two taps per verdict; Change and Drop need a ✗ step or a note; verdicts carry the card's `round`, and a stale round is answered but not acted on; a verdict typed in chat always counts; on restart the orchestrator finds the run's board and watches it again | review | Pass merges to production, so one stray tap must not trigger it |
+| D10 | What wakes the orchestrator (live smoke test) | closed | With each verdict or message the page also sends one comment to Claude on that card (`comments.sendToClaude`) carrying the verdict, round, entry id and note; the orchestrator replies in that comment thread and resolves it. The orchestrator reads `owner.json` right before each write, because a page save makes a new version and the Artifact tool refuses a publish not built on it | live test | Seen on the phone: the page save landed but woke nothing, and the next orchestrator publish was refused until it read the new version. Supersedes the "watch on saves" part of D5. A comment sent to Claude is a documented wake for a watched artifact; verified in the second smoke test: the page's comment woke this session with no chat message |
+
+## lesson-home-ladder — claude/great-noether-xszef4
+
+`meta-learn-lessons` picks a lesson's home by a cheapest-first ladder, proves a tightened check fails on the defect before asking, and tags each lesson `repo` or `harness` so harness lessons reach other forks. Comes from comparing with EveryInc's compound-engineering plugin (`ce-compound`).
+
+| id | topic | status | choice | source | notes |
+|----|-------|--------|--------|--------|-------|
+| D1 | Retrievable notes store | closed | No new store; area notes go only to homes with a fixed reader (feature README at `loop-refine` step 2, debug patterns at `spec-debug-runtime` intake) | loop-refine | Rejected: a CE-style `docs/solutions/` store with `applies_when` plus a lookup step — needs a structure change and a new read step that both existing homes already have. |
+| D2 | Where a harness-general lesson travels | closed | `Lessons: Lesson-scope: <repo\|harness> — <file § section>` line in the lap's section here; outside a lap its own lesson commit; on Drop in the task text. `meta-write-adoption-guide` gathers the `harness` lines | loop-plan (review) | Rejected: a commit trailer — squash merges keep it only as body text and only under `COMMIT_MESSAGES`, and a manual `/learn` rides `loop-ship`'s commit. |
+| D3 | Proof a new check works | closed | Tighten an existing check only; it must fail on the defect shape in a scratch copy outside the repo before the owner ask; too big or unproven → backlog task, and continue down the ladder with a line naming the task (removed when it lands) | loop-plan (review) | From CE `ce-compound` form.md. Rejected: stopping with no interim prose — the mistake could repeat until the task lands. |
+| D4 | Owner consent for the lap's protected skill edits | closed | Given in chat for `meta-learn-lessons/**` and `meta-write-adoption-guide/references/procedure.md` | owner | No `.claude/rules/**` edits. |
+| D5 | Ladder order | closed | One way → check → area-scoped home (README / path-scoped rule / patterns) → skill or reference edit → always-on rule | loop-plan (review) | Ordered by what later sessions pay. The blank-model test gates prose tiers 3–5 only. |
+
+## compound-engineering-adoption — claude/modest-wozniak-izp499
+
+First lap of adopting Compound Engineering (v3.38.2) ideas, one piece per lap: a fresh-eyes claim check in `loop-refine` (`references/claim-check.md`). Comparison: `documentation/jobs/harness/2026-11-20-COMPOUND_ENGINEERING_COMPARISON.md`. Scoped with CE's `ce-brainstorm` method instead of `loop-refine`.
+
+| id | topic | status | choice | source | notes |
+|----|-------|--------|--------|--------|-------|
+| D1 | Which CE candidate this lap owns | closed | Fold `ce-brainstorm`'s useful parts into `loop-refine` | owner | CE coherent-work gate. Rejected for this lap: behavioral skill evals, lesson form order + sizing test (both now backlog tasks), R10–R12 first (already backlog tasks). Persona review stays with R12 |
+| D2 | How this lap is scoped | closed | Run CE's `ce-brainstorm` method (task-list spine, scope tier, coherent-work gate, pressure test, approaches, claim check, ready check) instead of `loop-refine`, but write the result as this repo's `BRIEF.md` + `DECISIONS.md` in the lap folder | owner + clear-winner | Owner asked for the CE method. Output format is a clear winner: `loop-plan` reads `BRIEF.md`; CE's `docs/plans/*-plan.md` would bypass the lap contract (skill-loop D45). Rejected: CE unified-plan file |
+| D3 | How ce-brainstorm is adopted | closed | One piece per lap, each wired through the harness on its own; only pieces that improve it (comparison doc § ce-brainstorm pieces for loop-refine). Pieces 2 and 3 (pressure test, showing alternatives) need their own owner decision when their turn comes | owner | Rejected: adopt several pieces at once (conflict risk) |
+| D4 | First piece | closed | Fresh-eyes claim check in `loop-refine` | owner | Rejected for this lap: one-piece-of-work check, ready-for-planning check, progress list (later laps, one each) |
+| D5 | When the claim check runs | closed | Every refine whose brief makes checkable claims about the repo; skipped only when it makes none | loop-refine | clear-winner: CE ce-brainstorm 2.6 skip rule. Rejected: skip at XS (XS briefs still state how the code behaves in § Edges, and a wrong claim costs a build round at any size) |
+| D6 | Where in loop-refine | closed | After the draft and owner answers, before sizing and the restatement; refuted claims are corrected, unverifiable ones become labelled assumptions | loop-refine | clear-winner: Stop 1's restatement doesn't wait, so CE's "run during the owner's think time" has no slot. Rejected: in loop-plan (the plan would already build on the claim) |
+| D7 | Verifier output | closed | Per-claim verdict confirmed / refuted / unverifiable with a file:line, read-only, ~15 reads | loop-refine | clear-winner: CE ce-brainstorm 2.6 contract; matches the read-only subagents loop-check already runs |
+| D8 | Protected-file consent | closed | Owner approved editing loop-refine SKILL.md, a new claim-check.md, grounding.md and brief-template.md | owner | asked in chat before any edit (agent-behavior § Protected Files) |
 
 ## debt-triggers — claude/epic-babbage-2wjwwf
 
