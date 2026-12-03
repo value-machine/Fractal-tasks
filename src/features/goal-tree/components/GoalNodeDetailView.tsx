@@ -57,6 +57,13 @@ const SubtaskSection = ({ detail }: { detail: GoalNodeDetail }) => {
               className="text-primary no-underline hover:underline"
             >
               Show as graph
+            </Link>{" "}
+            ·{" "}
+            <Link
+              to={`/nodes/${encodeURIComponent(node.id)}/explore`}
+              className="text-primary no-underline hover:underline"
+            >
+              Explore
             </Link>
           </span>
         </div>

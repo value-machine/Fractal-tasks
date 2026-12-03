@@ -149,6 +149,13 @@ async function routeApi(s: Store, path: string, url: URL): Promise<Response> {
     return json(await s.graph(id));
   }
 
+  const neighbourhoodMatch = path.match(/^\/api\/nodes\/([^/]+)\/neighbourhood$/);
+  if (neighbourhoodMatch) {
+    const id = decodeURIComponent(neighbourhoodMatch[1]);
+    if (!UUID_PATTERN.test(id)) throw new ProcessError(`No node with id ${id}`);
+    return json(await s.neighbourhood(id, Number(url.searchParams.get("depth") ?? 2) || 0));
+  }
+
   if (path === "/api/stats/reviews") {
     return json(await s.reviewStats({ label: url.searchParams.get("label") || undefined }));
   }

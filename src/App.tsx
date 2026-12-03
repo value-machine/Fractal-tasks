@@ -21,6 +21,9 @@ const GoalNodePage = lazy(() =>
 const GoalGraphPage = lazy(() =>
   import("@/pages/goal-tree/GoalGraphPage").then((m) => ({ default: m.GoalGraphPage }))
 );
+const GoalExplorePage = lazy(() =>
+  import("@/pages/goal-tree/GoalExplorePage").then((m) => ({ default: m.GoalExplorePage }))
+);
 const GoalAgentViewPage = lazy(() =>
   import("@/pages/goal-tree/GoalAgentViewPage").then((m) => ({ default: m.GoalAgentViewPage }))
 );
@@ -71,6 +74,7 @@ function AppContent() {
                 <Route path="/" element={<GoalTreeHomePage />} />
                 <Route path="/nodes/:id" element={<GoalNodePage />} />
                 <Route path="/nodes/:id/graph" element={<GoalGraphPage />} />
+                <Route path="/nodes/:id/explore" element={<GoalExplorePage />} />
                 <Route path="/nodes/:id/agent-view" element={<GoalAgentViewPage />} />
                 <Route path="/agents/context" element={<AgentConnectContextPage />} />
                 <Route path="/views/:role" element={<GoalRoleViewPage />} />
