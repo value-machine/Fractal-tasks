@@ -7,6 +7,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import type { Db } from "./db.ts";
 import { createMigratedPglite } from "./pgliteDb.ts";
+import { NEIGHBOURHOOD_PER_PARENT } from "./neighbourhood.ts";
 import { ProcessError, Store } from "./store.ts";
 
 let db: Db;
@@ -438,6 +439,7 @@ describe("private goals", () => {
         expect(await s.search("loneliness")).toEqual([]);
         expect(await s.view("executor")).toEqual([]);
         await expect(s.getNode(step.id)).rejects.toThrow(/No node/);
+        await expect(s.neighbourhood(root.id)).rejects.toThrow(/No node/);
       });
     }
     // Reads outside Store.as see only public goals: forgetting the viewer fails closed.
@@ -591,6 +593,53 @@ describe("graph", () => {
     expect(graph.nodes.find((n) => n.id === grand[0].id)?.parent_id).toBe(a);
     expect(graph.edges).toEqual([{ from_id: b, to_id: a, type: "blocked_by", note: null }]);
     expect(graph.truncated).toBe(false);
+  });
+});
+
+describe("neighbourhood window", () => {
+  it("should return the focus, its path up and two levels down when asked for depth 2", async () => {
+    const { root, children } = await rootWithChildren("A", "B");
+    const { children: grand } = await store.split(
+      children[0].id,
+      { hypothesis: "Two parts", children: [{ title: "A1" }, { title: "A2" }] },
+      AUTHOR
+    );
+    await store.split(grand[0].id, { hypothesis: "Deeper", children: [{ title: "A1x" }] }, AUTHOR);
+
+    const window = await store.neighbourhood(children[0].id, 2);
+    expect(window.path.map((n) => [n.title, n.depth])).toEqual([["Root goal", -1]]);
+    expect(window.path[0].hidden_children).toBe(1);
+    expect(window.nodes.map((n) => [n.title, n.depth])).toEqual([
+      ["A", 0],
+      ["A1", 1],
+      ["A2", 1],
+      ["A1x", 2],
+    ]);
+    expect(window.nodes.find((n) => n.title === "A")?.sibling_index).toBe(0);
+    expect(window.nodes.map((n) => n.sibling_index)).toEqual([0, 0, 1, 0]);
+    const top = await store.neighbourhood(root.id, 0);
+    expect(top.nodes.map((n) => [n.title, n.hidden_children])).toEqual([["Root goal", 2]]);
+  });
+
+  it("should count the children past the per-parent cap when a task has more than it shows", async () => {
+    const extra = 3;
+    const titles = Array.from({ length: NEIGHBOURHOOD_PER_PARENT + extra }, (_, i) => `Step ${i}`);
+    const { root } = await rootWithChildren(...titles);
+    const window = await store.neighbourhood(root.id, 1);
+    expect(window.nodes.filter((n) => n.depth === 1)).toHaveLength(NEIGHBOURHOOD_PER_PARENT);
+    expect(window.nodes[0].child_count).toBe(NEIGHBOURHOOD_PER_PARENT + extra);
+    expect(window.nodes[0].hidden_children).toBe(extra);
+  });
+
+  it("should return a relation leaving the window with its far end as a stub", async () => {
+    const { children } = await rootWithChildren("A", "B");
+    const outside = await store.createRoot({ title: "Elsewhere goal" }, AUTHOR);
+    await store.relate({ fromId: children[0].id, toId: outside.id, type: "also_serves" }, AUTHOR);
+    const window = await store.neighbourhood(children[0].id, 1);
+    expect(window.edges).toEqual([
+      { from_id: children[0].id, to_id: outside.id, type: "also_serves" },
+    ]);
+    expect(window.stubs.map((s) => s.title)).toEqual(["Elsewhere goal"]);
   });
 });
 

@@ -8,6 +8,7 @@ import {
 import type { Db } from "./db.ts";
 import { HYPERLINKS_COLUMN, saveHyperlinks, type Hyperlink } from "./hyperlinks.ts";
 import { overlapCandidates, type OverlapCandidate } from "./overlapCandidates.ts";
+import { readNeighbourhood, type Neighbourhood } from "./neighbourhood.ts";
 import { ProcessError } from "./processError.ts";
 import {
   addRelation,
@@ -550,6 +551,13 @@ export class Store {
       nodes.map((n) => n.id)
     );
     return { root_id: rootId, nodes, edges, truncated: rows.length > GRAPH_NODE_LIMIT };
+  }
+
+  /** The window of the network around a task, for views that open a tree piece by piece. */
+  async neighbourhood(id: string, depth = 2): Promise<Neighbourhood> {
+    const window = await readNeighbourhood(this.db, id, depth);
+    if (!window) throw new ProcessError(`No node with id ${id}`);
+    return window;
   }
 
   /** Every split of this node, oldest first; the node's split_* fields hold only the latest. */

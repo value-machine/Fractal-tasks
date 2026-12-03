@@ -30,7 +30,7 @@ Pages (thin): `src/pages/goal-tree/` — `/` (roots), `/nodes/:id`, `/views/:rol
 - Adoptions (`adopt_roots`) need no UI of their own: an adopted root disappears from the roots list and shows under its new parent, and its event reads "placed it under a bigger goal".
 - Long words (titles without spaces, URLs) wrap through the global `overflow-wrap: anywhere` on `body` in `src/index.css`, not per component.
 - Lists (tiles, rows) cut a title off after 3 lines with the full text on hover; the goal's own page shows it in full.
-- Relations show in one "Related goals" panel, each line worded from the focused goal ("Blocked by", "Blocks", "Also serves", ...); the wording is shared with the graph view (`src/shared/types/taskRelations.ts`). A goal with subtasks links to its graph ("Show as graph", `src/features/task-graph/`).
+- Relations show in one "Related goals" panel, each line worded from the focused goal ("Blocked by", "Blocks", "Also serves", ...); the wording is shared with the graph view (`src/shared/types/taskRelations.ts`). A goal with subtasks links to its graph ("Show as graph", `src/features/task-graph/`), and any task links to the explorer ("Explore", `src/features/task-explorer/`: dive and mycelium).
 - A goal's links (its context: documents, pages, results written elsewhere) show in a "Links" panel and open in a new tab; Point At stores no files.
 - Every task page links to "What an agent sees on this task" (`/nodes/:id/agent-view`, `src/features/agent-context/`).
 - Private goals carry a "Private" badge. A public goal shows how many private steps of other people also serve it, as a count only. `/me` ("My tasks", in the nav when signed in) lists the person's private goals and claimed tasks.
