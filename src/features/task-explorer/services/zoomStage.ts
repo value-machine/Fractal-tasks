@@ -54,6 +54,15 @@ const MOVING_MS = 150;
 const REVEAL_MS = 900;
 const STEP = 1.8;
 
+/**
+ * How many title lines fit a title card, which has the screen's shape. The card is sized in
+ * container units (TaskZoomView's TitleCard): 7 padding each side, a 9 high status row, a 4
+ * gap, and 8.5 text at line height 1.25. Clamping to exactly what fits makes a cut-off title
+ * end in "…" instead of being sliced by the card's edge.
+ */
+const titleLines = (heightPerWidth: number): number =>
+  Math.max(1, Math.floor((heightPerWidth * 100 - 14 - 9 - 4 + 1) / (8.5 * 1.25)));
+
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
 const reducedMotion = (): boolean => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -391,6 +400,7 @@ export class ZoomStage {
     const at = before && this.scene?.placed.get(before.id);
     if (at) this.cam = focusCamera(at, this.view);
     for (const el of this.el.cards.children) delete (el as HTMLElement).dataset.laidWidth;
+    this.el.cards.style.setProperty("--zoom-title-lines", String(titleLines(h / w)));
     this.kick();
   }
 
