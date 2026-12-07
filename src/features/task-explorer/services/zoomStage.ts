@@ -399,9 +399,15 @@ export class ZoomStage {
     if (this.scene) this.box = boxAround(this.scene.placed, this.view);
     const at = before && this.scene?.placed.get(before.id);
     if (at) this.cam = focusCamera(at, this.view);
-    for (const el of this.el.cards.children) delete (el as HTMLElement).dataset.laidWidth;
-    this.el.cards.style.setProperty("--zoom-title-lines", String(titleLines(h / w)));
+    this.relayoutCards();
     this.kick();
+  }
+
+  /** After a resize: title cards lay out afresh, with as many title lines as now fit. */
+  private relayoutCards(): void {
+    for (const el of this.el.cards.children) delete (el as HTMLElement).dataset.laidWidth;
+    const lines = titleLines(this.view.h / this.view.w);
+    this.el.cards.style.setProperty("--zoom-title-lines", String(lines));
   }
 
   private readPalette(): ZoomPalette {
