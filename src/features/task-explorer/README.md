@@ -2,34 +2,36 @@
 
 ## Purpose
 
-Two ways to explore a tree of tasks that keep working however large it grows. **Dive**: a task and its parts as tiles; tapping a part zooms into it (the tile morphs into the next page's header), so a tree is walked one level at a time, as deep as it goes. **Mycelium**: the tree drawn as a living network on a WebGL canvas, every level the same picture, smaller; tapping a task glides into it and grows its parts, without moving anything already drawn. Colour shows who is on a task, done, or holding others up; tasks fade when nothing happened for a while; relations are coloured threads. Read-only, like the goal tree.
+Two ways to explore a tree of tasks that keep working however large it grows. **Zoom view** (the task page, `/nodes/:id`): the task fills the screen as a card; zooming out, as on a whiteboard, shows where it sits: the threads to its parts and its parent, smaller cards, then plates and dots, a living mycelium. Tapping any task flies to it. **Dive** (`/nodes/:id/explore`): a task and its parts as tiles; tapping a part zooms into it, one level at a time. Colour shows who is on a task, done, or holding others up; relations are dashed threads; the person's own tasks are ringed and the path to the focused task is lit. Read-only, like the goal tree.
 
 ## Structure
 
-| Layer      | Path                                                              | Purpose                                                                                                   |
-| ---------- | ----------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| Types      | `types/taskExplorer.types.ts`                                     | API shape of `GET /api/nodes/:id/neighbourhood`, the merged network, placements, view names and limits    |
-| Services   | `services/taskExplorerApiService.ts`                              | Reads one window through the shared `fetchPointAtJson`                                                    |
-| Services   | `services/explorerNetwork.ts`                                     | Merges opened windows, chooses the frame, places tasks by their path (deterministic fractal layout)       |
-| Services   | `services/myceliumGraph.ts`                                       | Builds the graphology graph: sizes, colours from the palette, stillness fade, threads, relation stubs     |
-| Hooks      | `hooks/useTaskNeighbourhood.ts`                                   | TanStack Query reads of one window or several (`taskExplorerKeys`)                                        |
-| Hooks      | `hooks/useMyceliumNetwork.ts`, `hooks/useMyceliumCanvas.ts`       | Keeps the opened windows (last 40) and their placements; runs Sigma, hover highlight and the camera glide |
-| Components | `components/TaskDiveView.tsx`, `components/TaskMyceliumView.tsx`  | The two views                                                                                             |
+| Layer      | Path                                                         | Purpose                                                                                                         |
+| ---------- | ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
+| Types      | `types/taskExplorer.types.ts`                                | API shape of `GET /api/nodes/:id/neighbourhood`, the merged network, placements and zoom limits                 |
+| Services   | `services/taskExplorerApiService.ts`                         | Reads one window through the shared `fetchPointAtJson`                                                          |
+| Services   | `services/explorerNetwork.ts`                                | Merges windows, finds the root, places every task by its path (deterministic fractal layout)                    |
+| Services   | `services/zoomCamera.ts`                                     | Camera maths: fill and fit cameras, zoom at a point, pan clamp, the van Wijk–Nuij flight                        |
+| Services   | `services/zoomLod.ts`                                        | Level of detail: projects tasks to the screen, gives each a tier (full card, title card, plate, dot), data LOD  |
+| Services   | `services/zoomDraw.ts`                                       | Canvas 2D drawing of threads, relations, dots, plates and labels                                                |
+| Services   | `services/zoomStage.ts`                                      | The stage engine (plain TS): frame loop, input (wheel, drag, pinch, tap, keys), settle, flights, card placement |
+| Hooks      | `hooks/useTaskNeighbourhood.ts`                              | TanStack Query reads of one window or several (`taskExplorerKeys`)                                              |
+| Hooks      | `hooks/useZoomNetwork.ts`, `hooks/useZoomStage.ts`           | Loaded windows (focus, root, requested; at most 60) and their placement; runs the engine for a view             |
+| Components | `components/TaskZoomView.tsx`, `components/TaskDiveView.tsx` | The two views                                                                                                   |
 
-Page (thin): `src/pages/goal-tree/GoalExplorePage.tsx` at `/nodes/:id/explore?view=dive|mycelium`, linked as "Explore" from a task's page.
+Pages (thin): `src/pages/goal-tree/GoalNodePage.tsx` renders the zoom view with the goal tree's card as each task's body; `GoalExplorePage.tsx` renders the dive.
 
 ## Dependencies
 
 - Edge Function `point-at`: `GET /api/nodes/:id/neighbourhood?depth=` (`Store.neighbourhood`): the task, its path up, up to 3 levels down with at most 24 children per task (the rest as `hidden_children`), and the relations touching them (far ends as stubs). Private goals stay private.
-- `sigma` 3.0.2 (MIT) and `graphology` 0.26.0 (MIT) for the WebGL canvas. Owner decision 2026-12-03 (Sigma.js over a hand-written canvas or React Flow). Pinned to 3.x: 4.0 was a new major with an unfamiliar API.
-- Kit: `SegmentedControl`, `Spinner`; the dive reuses the goal tree's query-state wrapper.
+- No drawing library: Canvas 2D and DOM only. Kit: `Button`, `Alert`.
 
 ## Decisions
 
-- No read grows with the tree: every request is one bounded window, and the client merges the windows it has opened. The mycelium keeps the last 40 windows, so memory stays bounded however far someone wanders.
-- A task's place depends only on its path (its sibling slot in the parent's wedge, a level further out, 0.58 smaller), never on what else is loaded, so opening more of the tree never moves what is drawn.
-- The frame (the task drawn at the centre at full size) stays while the focus is at most 6 levels below it, then moves down; this keeps WebGL coordinates precise at any depth.
-- Colours come from theme tokens read with `getComputedStyle` (WebGL cannot read CSS variables). The canvas is always dark (`dark` scope), so the network glows.
-- Titles on the canvas are cut at 56 characters; the full title shows above the canvas on hover. Sigma's default hover box is replaced by a plain label, which reads on the dark canvas.
+- No read grows with the tree: every request is one bounded window, and the client merges the windows it has opened (at most 60; the focus's and the root's are always kept).
+- A task's place depends only on its path (its slot in the parent's fan, 0.3 of the parent's size, a little organic noise from its id), never on what else is loaded, so loading more never moves what is drawn.
+- Level of detail like games: at most 3 full cards and 36 title cards are DOM; everything else is canvas (plates, then dots, then nothing). A task drawn with text whose parts are not loaded asks for its window, 4 at a time after the camera rests.
+- Owner decisions 2026-12-07: the Sigma.js mycelium and its `sigma` / `graphology` dependencies are replaced by our own renderer with the same look. Title cards reflow to their size, but keep their layout and scale while the camera moves (no layout every frame). Scrolling up at the top of a card stops; it never zooms. Level scale 0.3 so cards never overlap.
+- Input as on whiteboards: the wheel zooms at the pointer outside the open card and scrolls inside it (ctrl or a pinch always zooms); the wheel stops where the card under the pointer fills the screen; a card that nearly fills the screen after zooming in settles to fill it and becomes the focus (URL replaced). Fixed buttons: in, out, back to this task, whole tree; keys `+` `-` `0`.
+- Colours come from theme tokens read with `getComputedStyle` (a canvas cannot read CSS variables). The ground is always dark (`dark` scope); cards keep the site theme.
 - The dive uses React Router view transitions (`viewTransition` links, `view-transition-name` per task), so it degrades to plain navigation where the browser has no View Transitions.
-- Sigma loads only on the mycelium view (lazy), so the rest of the site does not carry WebGL code.

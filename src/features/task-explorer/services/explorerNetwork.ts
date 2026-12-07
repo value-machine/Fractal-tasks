@@ -1,7 +1,6 @@
 import {
   EXPLORER_PER_PARENT,
-  MYCELIUM_FRAME_LEVELS,
-  MYCELIUM_LEVEL_SCALE,
+  ZOOM_LEVEL_SCALE,
   type ExplorerNetwork,
   type ExplorerPlacement,
   type ExplorerTask,
@@ -48,24 +47,10 @@ export function ancestorsOf(network: ExplorerNetwork, id: string): ExplorerTask[
   return out;
 }
 
-/**
- * The task the mycelium is drawn from. The current frame stays while the focus is under it and
- * at most MYCELIUM_FRAME_LEVELS deeper, so the picture does not jump on every step; otherwise
- * the frame moves to the focus's ancestor half that distance up.
- */
-export function chooseFrame(
-  network: ExplorerNetwork,
-  focusId: string,
-  current: string | null
-): string {
-  const focus = network.tasks.get(focusId);
-  if (!focus) return focusId;
-  const up = ancestorsOf(network, focusId);
-  const keep = current && (current === focusId || up.some((a) => a.id === current));
-  const frame = keep ? network.tasks.get(current) : undefined;
-  if (frame && focus.level - frame.level <= MYCELIUM_FRAME_LEVELS) return frame.id;
-  const steps = Math.min(up.length, Math.floor(MYCELIUM_FRAME_LEVELS / 2));
-  return steps ? up[steps - 1].id : focusId;
+/** The root of the tree a task belongs to, as far as the network knows it. */
+export function rootOf(network: ExplorerNetwork, id: string): string {
+  const up = ancestorsOf(network, id);
+  return up.length ? up[up.length - 1].id : id;
 }
 
 /** A stable number in [0, 1) from a task id, for the organic wobble. */
@@ -75,35 +60,40 @@ export function idNoise(id: string, salt = 0): number {
   return ((h >>> 0) % 100000) / 100000;
 }
 
-interface Wedge {
-  x: number;
-  y: number;
-  scale: number;
-  from: number;
-  to: number;
-}
+/** How wide a fan of k parts is drawn around the direction its parent grew in (radians). */
+const fanWidth = (k: number): number => Math.min(2.6, 0.7 * Math.min(k, 7));
 
 /**
- * Places every task under the frame. A task's place depends only on its path from the frame
- * (each child gets a slot of its parent's wedge by its sibling index, a level further out and
- * MYCELIUM_LEVEL_SCALE smaller), so places never depend on what else is loaded: opening more
- * of the tree adds tasks without moving the ones already drawn.
+ * Places every task under the root. A task's place depends only on its path from the root (its
+ * sibling slot in its parent's fan, one level out and ZOOM_LEVEL_SCALE smaller), so places never
+ * depend on what else is loaded: opening more of the tree adds tasks without moving the ones
+ * already drawn. The fans are narrow enough that cards of any screen shape never overlap.
  */
 export function placeNetwork(
   network: ExplorerNetwork,
-  frameId: string
+  rootId: string
 ): Map<string, ExplorerPlacement> {
   const children = childrenIndex(network);
-  const placed = new Map<string, ExplorerPlacement>();
-  const queue: [string, Wedge][] = [[frameId, { x: 0, y: 0, scale: 1, from: 0, to: Math.PI * 2 }]];
+  const placed = new Map<string, ExplorerPlacement>([[rootId, { x: 0, y: 0, scale: 1, dir: 0 }]]);
+  const queue = [rootId];
   for (let head = 0; head < queue.length; head++) {
-    const [id, w] = queue[head];
-    placed.set(id, { x: w.x, y: w.y, scale: w.scale });
+    const id = queue[head];
     const parent = network.tasks.get(id);
-    const kids = children.get(id);
-    if (parent && kids) for (const k of kids) queue.push([k.id, childWedge(parent, k, w)]);
+    const at = placed.get(id) as ExplorerPlacement;
+    for (const child of (parent && children.get(id)) || []) {
+      placed.set(child.id, childPlace(parent as ExplorerTask, child, at));
+      queue.push(child.id);
+    }
   }
   return placed;
+}
+
+/** How many tasks of each parent the network holds (to know which windows still have to open). */
+export function loadedChildCounts(network: ExplorerNetwork): Map<string, number> {
+  const counts = new Map<string, number>();
+  for (const t of network.tasks.values())
+    if (t.parent_id) counts.set(t.parent_id, (counts.get(t.parent_id) ?? 0) + 1);
+  return counts;
 }
 
 function childrenIndex(network: ExplorerNetwork): Map<string, ExplorerTask[]> {
@@ -117,20 +107,21 @@ function childrenIndex(network: ExplorerNetwork): Map<string, ExplorerTask[]> {
   return children;
 }
 
-/** A child's slot of its parent's wedge: by sibling index, a level out and smaller. */
-function childWedge(parent: ExplorerTask, child: ExplorerTask, w: Wedge): Wedge {
+/** A child's place: its slot of the parent's fan by sibling index, a level out and smaller. */
+function childPlace(parent: ExplorerTask, child: ExplorerTask, at: ExplorerPlacement) {
   const more = parent.child_count > EXPLORER_PER_PARENT ? 1 : 0;
   const slots = Math.max(1, Math.min(parent.child_count, EXPLORER_PER_PARENT) + more);
-  const slice = (w.to - w.from) / slots;
+  const isRoot = !parent.parent_id;
+  const width = isRoot ? Math.PI * 2 : fanWidth(slots);
+  const from = isRoot ? -Math.PI / 2 - width / (2 * slots) : at.dir - width / 2;
   const slot = Math.min(child.sibling_index, slots - 1);
-  const angle = w.from + (slot + 0.5) * slice + (idNoise(child.id) - 0.5) * slice * 0.5;
-  const reach = w.scale * (0.85 + idNoise(child.id, 7) * 0.3);
-  const width = Math.min(Math.PI, slice * 1.3);
+  const angle =
+    from + ((slot + 0.5) * width) / slots + (idNoise(child.id) - 0.5) * (width / slots) * 0.12;
+  const reach = at.scale * (isRoot ? 1.12 : 1) * (0.97 + idNoise(child.id, 7) * 0.08);
   return {
-    x: w.x + Math.cos(angle) * reach,
-    y: w.y + Math.sin(angle) * reach,
-    scale: w.scale * MYCELIUM_LEVEL_SCALE,
-    from: angle - width / 2,
-    to: angle + width / 2,
+    x: at.x + Math.cos(angle) * reach,
+    y: at.y + Math.sin(angle) * reach,
+    scale: at.scale * ZOOM_LEVEL_SCALE,
+    dir: angle,
   };
 }

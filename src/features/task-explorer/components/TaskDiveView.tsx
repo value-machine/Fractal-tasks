@@ -19,7 +19,7 @@ const STATUS_DOT: Record<TaskExplorerStatus, string> = {
 /** Same element on both pages, so the browser morphs a tile into the next page's header. */
 const morphName = (id: string) => ({ viewTransitionName: `task-${id}` });
 
-const explorePath = (id: string) => `/nodes/${encodeURIComponent(id)}/explore?view=dive`;
+const explorePath = (id: string) => `/nodes/${encodeURIComponent(id)}/explore`;
 
 /** Stillness fades a task, a week idle to half (the same curve as the mycelium). */
 const stillOpacity = (t: TaskExplorerNode) =>
