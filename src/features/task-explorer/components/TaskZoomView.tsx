@@ -36,13 +36,13 @@ const TitleCard = ({ task, mine }: { task: ExplorerTask; mine: boolean }) => (
       mine && "ring-2 ring-primary"
     )}
   >
-    <div className="flex items-center gap-[3cqw] text-[6cqw] text-muted-foreground">
+    <div className="flex h-[9cqw] shrink-0 items-center gap-[3cqw] text-[6cqw] text-muted-foreground">
       <span className={cn("size-[5cqw] shrink-0 rounded-full", dotClass(task))} />
       {mine && <span className="font-semibold text-primary">Yours</span>}
     </div>
     <p
       className={cn(
-        "m-0 line-clamp-4 font-heading text-[8.5cqw] leading-tight font-semibold",
+        "m-0 line-clamp-(--zoom-title-lines) font-heading text-[8.5cqw] leading-tight font-semibold",
         task.status === "overtaken" && "text-muted-foreground line-through"
       )}
     >
