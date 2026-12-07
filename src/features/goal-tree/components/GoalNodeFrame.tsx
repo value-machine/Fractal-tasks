@@ -35,10 +35,10 @@ const describeEstimate = (estimate: GoalEstimate | null | undefined): string | n
   return `About ${describeGoalMinutes(estimate.open_leaf_minutes)} over ${estimate.open_leaves} open steps${missing}`;
 };
 
+/** The details behind "More about this task": everything except what the task is and what to do. */
 const factsOf = (node: GoalNodeSummary, estimate?: GoalEstimate | null): [string, string][] => {
   const facts: [string, string | null][] = [
     ["How we know it worked", node.done_check],
-    ["Next action", node.next_action],
     ["Time", describeGoalDuration(node.duration_minutes)],
     ["Time left below", describeEstimate(estimate)],
     [
@@ -59,7 +59,7 @@ const factsOf = (node: GoalNodeSummary, estimate?: GoalEstimate | null): [string
   return facts.filter((fact): fact is [string, string] => Boolean(fact[1]));
 };
 
-const SplitReasoning = ({ node }: { node: GoalNodeSummary }) => {
+const GoalSplitReasoning = ({ node }: { node: GoalNodeSummary }) => {
   if (!node.split_hypothesis) return null;
   return (
     <div className="mt-4 rounded-card bg-muted p-4 text-sm">
@@ -107,11 +107,8 @@ const HumanInstruction = ({ node }: { node: GoalNodeSummary }) => {
   );
 };
 
-/**
- * The focused goal: status, labels, the three questions (title, done check, next action), the
- * split reasoning and the human instructions when the goal is a human leaf.
- */
-export const GoalNodeFrame = ({
+/** Facts, time and split reasoning: disclosed on request, under the card's main text. */
+export const GoalNodeFacts = ({
   node,
   estimate,
 }: {
@@ -120,23 +117,9 @@ export const GoalNodeFrame = ({
 }) => {
   const facts = factsOf(node, estimate);
   return (
-    <article className="rounded-card border bg-card p-5 elevation-sm sm:p-7">
-      <div className="flex flex-wrap items-center gap-2">
-        <GoalStatusPill status={node.status} />
-        <GoalLeafPill leafType={node.leaf_type} />
-        <GoalPrivatePill visibility={node.visibility} />
-        <GoalLabelPills labels={node.labels} />
-      </div>
-      <h1
-        className={cn(
-          "mt-2 max-w-[30ch] font-heading text-3xl leading-tight font-semibold",
-          node.status === "overtaken" && "text-muted-foreground line-through"
-        )}
-      >
-        {node.title}
-      </h1>
+    <>
       {facts.length > 0 && (
-        <dl className="mt-4 grid gap-x-6 gap-y-3 sm:grid-cols-2">
+        <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
           {facts.map(([term, value]) => (
             <Fact key={term} term={term}>
               {value}
@@ -144,18 +127,49 @@ export const GoalNodeFrame = ({
           ))}
         </dl>
       )}
-      <SplitReasoning node={node} />
-      <HumanInstruction node={node} />
-      {node.unclear_reason && (
-        <Alert variant="warning" className="mt-3">
-          Bounced back as unclear: {node.unclear_reason}
-        </Alert>
-      )}
-      {node.overtaken_note && (
-        <Alert variant="info" className="mt-3">
-          Overtaken: {node.overtaken_note}
-        </Alert>
-      )}
-    </article>
+      <GoalSplitReasoning node={node} />
+    </>
   );
 };
+
+/**
+ * The focused task as a card: status, the title and what to do now. Its parts show as the
+ * threads around it, so the card does not list them; the rest waits behind "More".
+ */
+export const GoalNodeFrame = ({ node }: { node: GoalNodeSummary }) => (
+  <article>
+    <div className="flex flex-wrap items-center gap-2">
+      <GoalStatusPill status={node.status} />
+      <GoalLeafPill leafType={node.leaf_type} />
+      <GoalPrivatePill visibility={node.visibility} />
+      <GoalLabelPills labels={node.labels} />
+    </div>
+    <h1
+      className={cn(
+        "mt-2 max-w-[30ch] font-heading text-3xl leading-tight font-semibold",
+        node.status === "overtaken" && "text-muted-foreground line-through"
+      )}
+    >
+      {node.title}
+    </h1>
+    {node.next_action && (
+      <p className="mt-4 max-w-[60ch] text-lg">
+        <span className="mr-2 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+          Do
+        </span>
+        {node.next_action}
+      </p>
+    )}
+    <HumanInstruction node={node} />
+    {node.unclear_reason && (
+      <Alert variant="warning" className="mt-3">
+        Bounced back as unclear: {node.unclear_reason}
+      </Alert>
+    )}
+    {node.overtaken_note && (
+      <Alert variant="info" className="mt-3">
+        Overtaken: {node.overtaken_note}
+      </Alert>
+    )}
+  </article>
+);

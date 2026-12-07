@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
-  chooseFrame,
+  loadedChildCounts,
   mergeNeighbourhoods,
+  rootOf,
   placeNetwork,
 } from "@/features/task-explorer/services/explorerNetwork";
 import type {
@@ -77,14 +78,16 @@ describe("placeNetwork", () => {
   });
 });
 
-describe("chooseFrame", () => {
-  it("should keep the frame when the focus moves one level down under it", () => {
-    const net = mergeNeighbourhoods([rootWindow, deeperWindow]);
-    expect(chooseFrame(net, "a1", "r")).toBe("r");
+describe("rootOf", () => {
+  it("should find the tree's root when the network holds the path up", () => {
+    expect(rootOf(mergeNeighbourhoods([deeperWindow]), "a1x")).toBe("r");
   });
+});
 
-  it("should move the frame when the focus is outside it", () => {
-    const net = mergeNeighbourhoods([rootWindow, deeperWindow]);
-    expect(chooseFrame(net, "b", "a")).toBe("r");
+describe("loadedChildCounts", () => {
+  it("should count only the children the network holds when windows are partial", () => {
+    const counts = loadedChildCounts(mergeNeighbourhoods([deeperWindow]));
+    expect(counts.get("r")).toBe(1);
+    expect(counts.get("a1")).toBe(1);
   });
 });
