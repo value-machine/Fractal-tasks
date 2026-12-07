@@ -1,6 +1,6 @@
 # Onboarding (first laps on a fresh fork or the template)
 
-Read by [`loop-backlog`](../SKILL.md) when the top task is one of the four seeded onboarding tasks (Supabase, Hosting, App vision, Interface), when § Still open on a fork applies, or when the owner asks for first-time setup ("initialize the repo", "set up my app", "get me started", "onboard me"). Ported from `start` (v0.42.0). The gates below run **in order** before the first product lap: each gate states what must be true, why, how the agent verifies it, and who acts. A prerequisite the agent can check is checked; an action only the owner can take (an account, a vendor settings page) is named as a requirement and the agent waits for confirmation, then verifies the result.
+Read by [`loop-backlog`](../SKILL.md) when the top task is one of the four seeded onboarding tasks (Supabase, Hosting, App vision, Interface), when § Still open on a fork applies, or when the owner asks for first-time setup ("initialize the repo", "set up my app", "get me started", "onboard me"). The gates below run **in order** before the first product lap: each gate states what must be true, why, how the agent verifies it, and who acts. A prerequisite the agent can check is checked; an action only the owner can take (an account, a vendor settings page) is named as a requirement and the agent waits for confirmation, then verifies the result.
 
 ## Core behavior
 
@@ -141,7 +141,7 @@ Write `src/config/git-workflow.json` accordingly (`"mode": "model-c"` | `"model-
 
 - **Model A:** `git switch develop && git pull origin develop`, then `git switch -c feature/<name>`.
 - **Model B:** `git switch develop && git pull origin develop`; do **not** create `feature/*` for daily work. **Ruleset confirmation gate (B — required):** confirm the live `develop` ruleset matches the table (user confirmation or `gh api repos/OWNER/REPO/rules/branches/develop`): `pull_request` **absent**; `required_status_checks` (`test`) present; `non_fast_forward` + `deletion` present. Do not proceed on click-path instructions alone.
-- **First-promotion bootstrap (A/B):** once the promote workflow file exists on `develop`, `main` is fast-forwarded once — **the user runs** the command in `.agents/skills/loop-ship/references/push-safety.md` § First promotion bootstrap (agents are blocked from writing to `main`). Use **Promote to production** thereafter.
+- **First-promotion bootstrap (A/B):** once the promote workflow file exists on `develop`, `main` is fast-forwarded once — **the user runs** the command in `.agents/skills/loop-ship/references/modes-ab.md` § First promotion bootstrap (agents are blocked from writing to `main`). Use **Promote to production** thereafter.
 
 The settings that table lists (rulesets, squash-only merges, auto-merge, branch deletion) are requirements. The owner applies them in GitHub; the agent verifies with `gh api` where it can and otherwise asks for confirmation. Hand them over as one list with the link to the repo's settings page, not one at a time.
 

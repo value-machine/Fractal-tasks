@@ -1,94 +1,24 @@
 # Context checklist
 
-Read by [`spec-load-context`](../SKILL.md). Ported from `prime` (v0.42.0).
+Read by [`spec-load-context`](../SKILL.md) § Steps, which is the procedure. This is what to read for each step and what the report holds. Discover; never assume a feature list or provider order from memory or another repo.
 
+## What to read
 
-Load project context at the start of a new session. Build an understanding of this harness’s structure, governance, and active state before tackling tasks.
-
-**When to use:** New chat, ambiguous task, or before larger refactors.  
-**Related:** For architecture/quality gate, use `.agents/skills/loop-check/SKILL.md` (auto-selects gate depth). For planning features, use `.agents/skills/loop-plan/SKILL.md`. For onboarding a human, use `.agents/skills/loop-backlog/SKILL.md`.
-
-## Objective
-
-Align with project rules and architecture so work does not violate enforced boundaries (ESLint boundaries, dependency-cruiser, structure whitelist).
-
----
-
-## Process
-
-### 1. Codebase mapping and structure
-
-- **Tracked files:** Run `git ls-files` (large repos: in PowerShell use `git ls-files | Select-Object -First 150` instead of `head`).
-- **Architecture overview:** Read `ARCHITECTURE.md` (folder layout, TanStack Query, layers, path aliases).
-- **Doc index:** Read `documentation/DOC_INDEX.md` (SSOT map, quick links).
-- **Testing guide:** Skim `documentation/DOC_TESTING.md` when the task adds or changes tests (runners, colocation, `tests/test-utils`).
-- **App vision (product SSOT):** Read `documentation/DOC_APP_VISION.md`. If the vision status line is still **`DRAFT`**, state in **Actionable insights** that feature/plan ambiguity should be resolved by filling that file (or running `.agents/skills/loop-backlog/SKILL.md` § App vision) before major product decisions.
-- **Features (discover, do not assume):** List `src/features/` — this harness ships with **`auth`** and **`setup`** only; forks may add more. Do not use a fixed feature list from another repo.
-- **Entry points:** Read `index.html`, `src/main.tsx`, `src/App.tsx` (provider order: `QueryProvider` → `AuthProvider` → `BrowserRouter`).
-
-### 2. Governance and rules
-
-- **Rule index:** Read `documentation/DOC_RULES_INDEX.md`.
-- **Architecture SSOT:** Read `.claude/rules/architecture.md` (layers, path aliases `@/*`, import direction, structure whitelist).
-- **File placement:** Read `.claude/rules/file-placement.md` — validation uses **`projectStructure.config.cjs`** (not `.js`).
-
-### 3. Dependencies and boundaries
-
-- **Tech stack and scripts:** Read `package.json`.
-- **Module boundaries:** Read `.dependency-cruiser.cjs` (forbidden upward imports, hooks/services/utils rules, warnings on direct service use from components).
-
-### 4. Active project state
-
-- **Recent activity:** `git log -n 10` (full commit messages: subject and body; do not use `--oneline`)
-- **Working tree:** `git status -sb`. Read `src/config/git-workflow.json`, then apply `.claude/rules/git-workflow.md` § Mode-aware branch gate (read config **before** treating the current branch as allowed/forbidden).
-- **Optional plans:** Scan `documentation/jobs/` for active work (e.g. `documentation/jobs/temp_job_*/`) when relevant.
-
----
+| Step | Read |
+|---|---|
+| Structure | `git ls-files` (PowerShell: `git ls-files \| Select-Object -First 150`), `ARCHITECTURE.md`, `documentation/DOC_INDEX.md`, the folders under `src/features/`, the entry points `index.html`, `src/main.tsx`, `src/App.tsx` |
+| Governance | `documentation/DOC_RULES_INDEX.md`, `architecture` and `file-placement` rules (validation uses `projectStructure.config.cjs`), `documentation/DOC_TESTING.md` when the task adds or changes tests |
+| Boundaries | `package.json` (stack, scripts), `.dependency-cruiser.cjs` (forbidden imports) |
+| Active state | `git log -n 10` with full messages (not `--oneline`), `git status -sb`, `src/config/git-workflow.json` **before** judging the branch (`git-workflow` rule § Mode-aware branch gate), `documentation/jobs/temp_job_*/` |
+| Product | `documentation/DOC_APP_VISION.md`; if its status line is still `DRAFT`, say that product ambiguity should be settled by filling it (`loop-backlog` onboarding) before major product decisions |
 
 ## Output report
 
-Deliver a concise, scannable summary:
+Short and scannable, only what the caller needs:
 
-### Project overview
+- **Project:** application type, primary libraries and version from `package.json`.
+- **Architecture:** the features found under `src/features/`, the layering, the few `forbidden` rules that matter for the task.
+- **Current state:** branch and working tree, recent commit themes, active laps.
+- **Insights:** mismatches against the rules, missing docs, and laps with unresolved product ambiguity or an undocumented departure from common practice.
 
-- Application type (Vite + React + Tailwind/shadcn-ui + Supabase starter).
-- Primary libraries (from `package.json`).
-- Current version (`package.json` → `version`).
-
-### Architecture
-
-- **Features:** Names under `src/features/` only (verified, not assumed).
-- **Layering:** Pages → components → hooks → services → shared; see `ARCHITECTURE.md` and architecture rule.
-- **Import boundaries:** Short list of the most relevant `forbidden` rules from `.dependency-cruiser.cjs`.
-
-### Current state
-
-- Branch and cleanliness of working tree.
-- Recent commit themes.
-- Active plans (`documentation/jobs/` if relevant).
-
-### Actionable insights
-
-- Mismatches vs rules, missing optional docs, or tech debt called out in repo docs.
-- Active plans with unresolved app-usage ambiguity or undocumented standards/best-practice diversions, when visible from `documentation/jobs/`.
-
----
-
-## Boilerplate-specific notes
-
-- **Downstream forks:** After cloning for a real product, update the “features” section of this report whenever `src/features/` changes; keep `spec-load-context` generic.
-- **Validation:** References in this file are checked by `pnpm validate:docs` (cursor doc references). Prefer paths that exist in this repository.
-
----
-
-## Boundaries
-
-| Not `spec-load-context` | Use instead |
-|-------------|-------------|
-| Human first-time setup | onboarding (`loop-backlog`) |
-| Product vision Q&A | `loop-refine` |
-| Product forks during planning | `loop-plan` fork checklist |
-| Write `DEVELOPMENT_PLAN.md` | `loop-plan` |
-| Commit / push / PR | `loop-ship` |
-
-**Next:** back to the stage that called it — [`router`](../../router/SKILL.md) or [`loop-refine`](../../loop-refine/SKILL.md).
+Paths in this file are checked by `pnpm validate:docs`; cite only paths that exist. A fork keeps this skill generic and lets the report reflect its own `src/features/`.

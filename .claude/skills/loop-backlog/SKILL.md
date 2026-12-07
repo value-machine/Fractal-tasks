@@ -23,7 +23,7 @@ First half of **Stop 1**. When this skill is done, `app-tasks.json` is accurate 
 | Calls | if the app has user-signal tables → [`references/signal-adapter.md`](references/signal-adapter.md) · if the top task is a seeded onboarding task → [`references/onboarding.md`](references/onboarding.md) · when the top task is set → [`loop-refine`](../loop-refine/SKILL.md) · if the owner accepts a parallel run → [`loop-orchestrate`](../loop-orchestrate/SKILL.md) |
 | Called by | [`router`](../router/SKILL.md), [`loop-verdict`](../loop-verdict/SKILL.md), [`loop-orchestrate`](../loop-orchestrate/SKILL.md) |
 | Next | [`loop-refine`](../loop-refine/SKILL.md) |
-| Owner stops | Confirm the top item when the proposed order changes it (skipped when the owner named the task) |
+| Owner stops | Confirm the proposed order and top item (step 5; skipped when the owner named the task) |
 
 ## Steps
 
@@ -34,11 +34,11 @@ First half of **Stop 1**. When this skill is done, `app-tasks.json` is accurate 
    - **In doubt:** check the code path.
    - **Still in doubt:** update only the description to reflect the real state.
 
-   A lap folder (`documentation/jobs/temp_job_*/`) on the default branch whose lap has landed (its task archived, its `## <slug>` section in `documentation/DOC_DECISION_LOG.md`) is a leftover: remove it with the catch-up commit (onboarding-first-lap D4).
+   A lap folder (`documentation/jobs/temp_job_*/`) on the default branch is a leftover once its slug's section is in `documentation/DOC_DECISION_LOG.md` or its PR is merged: remove it with the catch-up commit (onboarding-first-lap D4, lean-pass D2).
 
    An open PR whose preview the owner hasn't tested is **waiting on the owner**, not landed.
 4. **Rank** (order = priority, skill-loop D16):
-   1. **Blockers and prerequisites**: untested previews (Stop 2 waiting, skill-loop D45), seeded onboarding tasks a fork still needs (skill-loop D41), and anything that blocks another task.
+   1. **Blockers and prerequisites**: untested previews on a surface without artifacts (Stop 2 waiting, skill-loop D45; where artifacts exist they wait on the test board, outside the order and with no Stop 1 question, lean-pass D1), seeded onboarding tasks a fork still needs (skill-loop D41), and anything that blocks another task, including an open earlier slice of the same outcome ([`loop-refine/references/outcome-slices.md`](../loop-refine/references/outcome-slices.md) § Order).
    2. Then **value per size**: vision fit and the owner's past feedback, divided by a rough size (XS / S / M). With the adapter on, add impact × frequency.
    3. Feedback tasks from Stop 2 (skill-loop D17) and follow-up laps (skill-loop D44) rank like any other task.
    4. A `Foundation:` task that has waited through 3 or more landed laps (count archive entries added since the commit that created it) ranks right after the blockers; a younger one ranks by value per size. Debt is otherwise only paid when a lap passes through its area ([`loop-plan/references/debt-signals.md`](../loop-plan/references/debt-signals.md), debt-triggers D2).
@@ -49,7 +49,7 @@ First half of **Stop 1**. When this skill is done, `app-tasks.json` is accurate 
 
 **Example 1 — idle session**
 Input: `/router` with no request. The backlog has 4 tasks, and one PR is open with an untested preview.
-Output: catch-up archives one landed task. The proposed order puts "test preview: CSV export" first (blocker), then the rest by value per size. One confirm question. The waiting preview's lap then resumes at Stop 2 ([`router`](../router/SKILL.md) locates it).
+Output: catch-up archives one landed task. Without artifacts, the proposed order puts "test preview: CSV export" first (blocker), then the rest by value per size; the waiting preview's lap then resumes at Stop 2 ([`router`](../router/SKILL.md) locates it). With artifacts, the preview stays on the test board and the output line names the board link. One confirm question.
 
 **Example 2 — direct request**
 Input: "the login button is broken on mobile, fix it now".
@@ -58,7 +58,7 @@ Output: new top task "Login button broken on mobile" set `in-progress`, no reord
 ## Output
 
 ```text
-Backlog: archived <n> · order <changed|unchanged> · top: <task title> (<reason>) · Next: loop-refine
+Backlog: archived <n> · order <changed|unchanged> · top: <task title> (<reason>) [· To test: <board url> (<n>)] · Next: loop-refine
 ```
 
 ## Not for

@@ -1,6 +1,6 @@
 # Foreign content detection
 
-Raised by **Lens 7 (foreign / orphan)**. Hand off intake to [`meta-intake-harness`](../../meta-intake-harness/SKILL.md).
+Raised by the orphans lens ([`subagent-briefs.md`](subagent-briefs.md)). Hand off intake to [`meta-intake-harness`](../../meta-intake-harness/SKILL.md).
 
 ## Definition
 
@@ -33,4 +33,4 @@ Suggested resolutions:
 
 ## Escalation
 
-Structural SSOT move or >handful of files → stop and run [`loop-plan`](../../loop-plan/SKILL.md).
+A structural move of an owner, or more than a handful of files → a backlog task for the loop ([`coherence-audit.md`](coherence-audit.md) § Gate and apply).

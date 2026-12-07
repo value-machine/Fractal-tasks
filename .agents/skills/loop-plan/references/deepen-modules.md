@@ -1,8 +1,10 @@
 # Deepen modules — cleaning the foundation a change builds on
 
-Read when the modules a change touches are shallow, duplicated, badly named, misplaced, or hard to replace (skill-loop D21). The cleanup becomes part of the plan and counts toward the size (skill-loop D12). It is not a separate job and not an owner stop, unless the cleanup would push the lap above size M (stop list: patch on top). What triggers it during ordinary laps: [`debt-signals.md`](debt-signals.md).
+Read when a debt signal ([`debt-signals.md`](debt-signals.md)) points here: the modules a change touches are shallow, duplicated, badly named, misplaced, or hard to replace (skill-loop D21). A change that meets no such signal skips this file. The cleanup becomes part of the plan and counts toward the size (skill-loop D12). It is not a separate job and not an owner stop, unless the cleanup would push the lap above size M (stop list: patch on top).
 
-Sources: TMI-apps/MILA `improve-codebase-architecture` (deep-module lens), `consolidate` and `modularity-review` (v0.42.0). Vocabulary: [`module-language.md`](module-language.md) — use **module, interface, depth, seam, adapter, leverage, locality** exactly. Copy counts and names: `.claude/rules/code-style.md` § Naming (never restate them here).
+Source of the deep-module lens: TMI-apps/MILA `improve-codebase-architecture`. Copy counts and names: `.claude/rules/code-style.md` § Naming (never restate them here).
+
+**Vocabulary** (use these words, so findings read the same across laps): a **module** is anything with an interface and an implementation, at any scale. Its **interface** is everything a caller must know to use it correctly (types, but also invariants, ordering, error modes, configuration). **Depth** is leverage at the interface: much behavior behind a small interface is deep, an interface nearly as complex as the implementation is shallow. A **seam** is where the interface lives, the place behavior can change without editing there; an **adapter** is a concrete thing that fills it. Depth gives callers **leverage** and maintainers **locality** (change, bugs and tests concentrate in one place).
 
 ## Contents
 
@@ -35,11 +37,12 @@ Record per finding: what, where (in-focus / out-of-focus), type, frequency (all 
 ## 4. Decide
 
 - **Naming rule first:** if `code-style` § Naming forbids keeping the copies (a third copy, or a first-consumer name on shared code), the verdict is extract. Accepted duplication is allowed only where that rule allows it.
-- **Otherwise score** with [`warrant-rubric.md`](warrant-rubric.md) (hard gates first, then `2×Frequency + 2×Stability + 2×Simplicity + 3×Sameness + 2×SharedBoundary`). ≥ 12 consolidate · 8–11 only if simple · ≤ 7 accept and document.
+- **Otherwise consolidate only when all of these hold:** the copies do the **same job** for the same user journey (not coincidentally similar code; if the product intent is unclear, that is a question, not a merge); the feature stays traceable in ≤ 5 files and the shared code deletes more than it adds; the share needs **fewer than 5 knobs** (more flags means gluing different things: keep the copies or write down the convention); and its home is a real shared layer. In short: three or more sites, same concern, settled code, a simple extract and a natural shared home → consolidate; will diverge or needs a flag forest → keep the copies. A bug that exists in one copy and not the others, or one product change blocked across several files, tips a close call toward consolidating.
+- **Not warrants:** "we might need it elsewhere later"; two similar functions and no third; a file that "feels messy" inside one feature while lint and structure are green (that is [`spec-simplify-flow`](../../spec-simplify-flow/SKILL.md) or [`spec-optimize-performance`](../../spec-optimize-performance/SKILL.md), not consolidation).
 - **Divergence:** copies that will need to evolve differently stay separate.
 - **Coupling cost:** don't make independent features depend on each other. Extract to a lower shared layer instead.
 - **Lowest-cost form that works:** accept → standardize the convention → extract a utility → parameterized hook or component. A configurable factory is a last resort, and five or more parameters is a smell.
-- **Existing shared code first:** extend what `src/shared/`, `src/components/common/` or `src/lib/` already has before creating new.
+- **Existing shared code first:** extend what `src/shared/` or `src/components/common/` already has before creating new.
 - **Speculative extracts stay out**, along with ports with one adapter ("one adapter = hypothetical seam; two adapters = real seam").
 
 ## 5. Plan the cleanup
@@ -52,7 +55,7 @@ For each accepted candidate, add plan steps that:
 4. **Replace, don't layer, tests:** tests at the deepened module's interface replace the old unit tests on the shallow parts. The interface is the test surface.
 5. Do the naming pass (`code-style` § Naming F3–F4) and update the feature READMEs.
 
-To compare alternative interfaces for a deepened module, see [`interface-design.md`](interface-design.md).
+When the interface of a deepened module is not obvious, design it twice: sketch two or three clearly different interfaces (smallest possible, most flexible, easiest for the commonest caller), compare them by depth, locality and where the seam sits, and pick one with the reason in the plan.
 
 ## 6. Replaceability
 
@@ -60,9 +63,9 @@ When the change adds a `src/features/` folder or a new UI or data vendor:
 
 1. `pnpm arch:check` runs the stack-port ratchet (`stack-port-radix`, `stack-port-supabase`). Existing leaks are baselined.
 2. `pnpm modularity:report` prints Score A (features) and Score B (stack file counts). Definitions: [`modularity-scores.md`](modularity-scores.md). Report both tables and never blend them.
-3. A new npm UI or data client with no port rule: plan a `forbidden` row in `.dependency-cruiser.cjs`. It's a protected file, so it needs the owner (stop list: protected-file consent).
+3. A new npm UI or data client with no port rule: plan a `forbidden` row in `.dependency-cruiser.cjs`. It's a protected file, so it needs the owner (protected-file consent, `agent-behavior` rule § Protected Files).
 4. Don't unwrap `radix-ui`, swap Vite, or rewrite baselines (`pnpm arch:baseline`, `--write-baseline`) unless the lap is about that.
 
 ## 7. Anti-patterns
 
-Premature abstraction (extracting before checking divergence) · god utilities (20+ exports) · abstraction harder to read than the copies · forcing variance into flags or modes · big-bang migration · a transitive neighborhood · silently migrating out-of-focus copies · skipping the sweep.
+Premature abstraction (extracting before checking divergence) · god utilities (20+ exports) · abstraction harder to read than the copies · forcing variance into flags or modes · big-bang migration · a transitive neighborhood · silently migrating out-of-focus copies · skipping the sweep · passthrough wrappers and single-implementer interfaces · testing past the interface (the module is probably the wrong shape).

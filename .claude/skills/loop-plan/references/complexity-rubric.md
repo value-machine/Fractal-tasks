@@ -4,7 +4,7 @@ Used by [`loop-refine`](../../loop-refine/SKILL.md) (size estimate, skill-loop D
 
 | Size | Typical signals | Plan depth |
 |------|-----------------|------------|
-| **XS** | One file or doc-only; no schema or auth change; one feature area | Short plan in `BRIEF.md` |
+| **XS** | One file or doc-only; no schema or auth change; one feature area | No `BRIEF.md`: `brief` row + short plan in `DECISIONS.md` ([`loop-refine`](../../loop-refine/SKILL.md) § XS lane) |
 | **S** | A few files; one feature area plus its direct neighbors; no migration | Short plan in `BRIEF.md` |
 | **M** | Multiple phases; a migration or cross-cutting rules; several feature areas | `DEVELOPMENT_PLAN.md` + [`plan-review.md`](plan-review.md) |
 | *(larger)* | Breaking API; large UX / navigation coupling; many integration points | **Not a lap.** Cut into laps of ≤ M, each with its own preview (skill-loop D44) |

@@ -3,36 +3,26 @@
  * Skill admission check — no skill lands in .agents/skills/ unless the catalog knows it
  * and it follows the recurring structure.
  * Registry SSOT: .agents/skills/router/references/catalog.md
- * Baseline SSOT: .agents/skills/router/references/baseline-sections.md (v0.42.0 headings)
  * Structure SSOT: .agents/skills/meta-write-skill/references/skill-template.md
  *
  * Usage:
- *   node scripts/validate-skills.cjs                  → "validate-skills: OK (…)", exit 0 | errors, exit 1
- *   node scripts/validate-skills.cjs --snapshot <ref> → rewrite baseline-sections.md from git <ref>
+ *   node scripts/validate-skills.cjs → "validate-skills: OK (…)", exit 0 | errors, exit 1
  */
 
 const fs = require("fs");
 const path = require("path");
-const { execFileSync } = require("child_process");
 
 const SKILLS_DIR = path.join(".agents", "skills");
 const CATALOG = path.join(SKILLS_DIR, "router", "references", "catalog.md");
-const BASELINE = path.join(SKILLS_DIR, "router", "references", "baseline-sections.md");
 const NAME_PATTERN = /^(router|(loop|spec|meta)-[a-z]+(-[a-z]+)*)$/;
 const SECTIONS = ["Edges", "Steps", "Examples", "Output", "Not for"];
 const EDGE_FIELDS = ["In", "Out", "Calls", "Called by", "Next", "Owner stops"];
-const PORT_STATUSES = new Set(["kept", "moved", "dropped"]);
 const MAX_DESCRIPTION = 1024;
 const SKILL_LINK = /\]\(\.\.\/([a-z0-9-]+)\/SKILL\.md\)/g;
 
 /** @param {string} text */
 function stripCode(text) {
   return text.replace(/`/g, "").trim();
-}
-
-/** @param {string} heading */
-function normalizeHeading(heading) {
-  return stripCode(heading.replace(/^#+\s*/, "").replace(/^§\s*/, "")).toLowerCase();
 }
 
 /**
@@ -106,44 +96,18 @@ function readIfExists(file) {
   return fs.existsSync(file) ? fs.readFileSync(file, "utf8") : null;
 }
 
-/** @param {string} cell */
-function skillNames(cell) {
-  return [...cell.matchAll(/`([a-z0-9-]+)`/g)].map((m) => m[1]);
-}
-
 /**
  * @param {string} rootDir
- * @returns {{skills: Map<string, {status: string, sources: string[]}>, retired: Set<string>} | null}
+ * @returns {Map<string, {status: string}> | null} skill → catalog row
  */
 function readCatalog(rootDir) {
   const text = readIfExists(path.join(rootDir, CATALOG));
   if (text === null) return null;
   const skills = new Map();
-  for (const [name, status, sources] of tableRows(section(text, "Skills")).slice(1)) {
-    skills.set(stripCode(name), { status: stripCode(status), sources: skillNames(sources || "") });
+  for (const [name, status] of tableRows(section(text, "Skills")).slice(1)) {
+    skills.set(stripCode(name), { status: stripCode(status) });
   }
-  const retired = new Set();
-  for (const [source] of tableRows(section(text, "Retired without a skill")).slice(1)) {
-    retired.add(stripCode(source));
-  }
-  return { skills, retired };
-}
-
-/**
- * @param {string} rootDir
- * @returns {Map<string, string[]>} skill → normalized headings
- */
-function readBaseline(rootDir) {
-  const text = readIfExists(path.join(rootDir, BASELINE)) || "";
-  const baseline = new Map();
-  let current = null;
-  for (const line of text.split("\n")) {
-    const skill = /^## `([a-z0-9-]+)`$/.exec(line);
-    const item = /^- `(#{2,3} .+)`$/.exec(line);
-    if (skill) baseline.set((current = skill[1]), []);
-    else if (item && current) baseline.get(current).push(normalizeHeading(item[1]));
-  }
-  return baseline;
+  return skills;
 }
 
 /**
@@ -229,95 +193,36 @@ function checkReciprocity(edgesBySkill) {
 }
 
 /**
- * Port-map rows of one skill: source → covered headings; plus format errors.
- * @param {string} name
- * @param {string | null} text
- */
-function readPortMap(name, text) {
-  const covered = new Map();
-  const errors = [];
-  for (const [source, sectionCell, status, where] of tableRows(text || "").slice(1)) {
-    const key = stripCode(source);
-    const state = stripCode(status || "").toLowerCase();
-    if (!PORT_STATUSES.has(state)) errors.push(`${name} PORT_MAP: "${key} ${sectionCell}" has status "${status}"`);
-    if (state === "dropped" && !stripCode(where || "")) errors.push(`${name} PORT_MAP: dropped "${sectionCell}" needs a reason`);
-    if (!covered.has(key)) covered.set(key, new Set());
-    covered.get(key).add(normalizeHeading(sectionCell || ""));
-  }
-  return { covered, errors };
-}
-
-/**
- * Check 7: port maps exist, are well-formed, and cover every baseline heading once a source is fully replaced.
- * @param {string} rootDir
- * @param {Map<string, {status: string, sources: string[]}>} catalogSkills
- * @param {Map<string, string[]>} baseline
- */
-function checkPortMaps(rootDir, catalogSkills, baseline) {
-  const errors = [];
-  const coverage = new Map();
-  for (const [name, row] of catalogSkills) {
-    if (row.status !== "built" || row.sources.length === 0) continue;
-    const text = readIfExists(path.join(rootDir, SKILLS_DIR, name, "references", "PORT_MAP.md"));
-    if (text === null) {
-      errors.push(`${name}: references/PORT_MAP.md required (replaces ${row.sources.join(", ")})`);
-      continue;
-    }
-    const parsed = readPortMap(name, text);
-    errors.push(...parsed.errors);
-    for (const [source, set] of parsed.covered) {
-      if (!coverage.has(source)) coverage.set(source, new Set());
-      set.forEach((h) => coverage.get(source).add(h));
-    }
-  }
-  for (const [source, sourceHeadings] of baseline) {
-    const replacers = [...catalogSkills].filter(([, r]) => r.sources.includes(source));
-    if (replacers.length === 0 || replacers.some(([, r]) => r.status !== "built")) continue;
-    const seen = coverage.get(source) || new Set();
-    const missing = sourceHeadings.filter((h) => !seen.has(h));
-    if (missing.length) errors.push(`${source}: port maps miss ${missing.length} heading(s): ${missing.join(" · ")}`);
-  }
-  return errors;
-}
-
-/**
- * Checks 1 and 6, plus baseline coverage by the catalog.
+ * Checks 1 and 6: every folder has a built catalog row, and every built row has a folder.
  * @param {string[]} folders
- * @param {{skills: Map<string, {status: string, sources: string[]}>, retired: Set<string>}} catalog
- * @param {Map<string, string[]>} baseline
+ * @param {Map<string, {status: string}>} catalog
  */
-function checkAdmission(folders, catalog, baseline) {
+function checkAdmission(folders, catalog) {
   const errors = [];
   for (const folder of folders) {
-    const row = catalog.skills.get(folder);
-    if (!row && !baseline.has(folder)) errors.push(`${folder}: not in catalog — add it via meta-write-skill (skill-loop D37)`);
-    if (row && row.status !== "built" && !baseline.has(folder)) errors.push(`${folder}: folder exists but catalog status is "${row.status}"`);
+    const row = catalog.get(folder);
+    if (!row) errors.push(`${folder}: not in catalog — add it via meta-write-skill (skill-loop D37)`);
+    else if (row.status !== "built") errors.push(`${folder}: folder exists but catalog status is "${row.status}"`);
   }
-  for (const [name, row] of catalog.skills) {
+  for (const [name, row] of catalog) {
     if (row.status === "built" && !folders.includes(name)) errors.push(`${name}: catalog says built, folder missing`);
-  }
-  const accounted = new Set(catalog.retired);
-  catalog.skills.forEach((row) => row.sources.forEach((s) => accounted.add(s)));
-  for (const source of baseline.keys()) {
-    if (!accounted.has(source)) errors.push(`${source}: v0.42.0 skill has no replacement or retired row in the catalog`);
   }
   return errors;
 }
 
 /**
  * @param {string} [rootDir]
- * @returns {{ok: boolean, errors: string[], built: number, legacy: number}}
+ * @returns {{ok: boolean, errors: string[], built: number}}
  */
 function validateSkills(rootDir = path.resolve(__dirname, "..")) {
   const catalog = readCatalog(rootDir);
-  if (!catalog) return { ok: false, errors: [`missing ${CATALOG}`], built: 0, legacy: 0 };
-  const baseline = readBaseline(rootDir);
+  if (!catalog) return { ok: false, errors: [`missing ${CATALOG}`], built: 0 };
   const skillsRoot = path.join(rootDir, SKILLS_DIR);
   const folders = fs.readdirSync(skillsRoot, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name);
-  const errors = checkAdmission(folders, catalog, baseline);
+  const errors = checkAdmission(folders, catalog);
   const edgesBySkill = new Map();
   for (const name of folders) {
-    if (catalog.skills.get(name)?.status !== "built") continue;
+    if (catalog.get(name)?.status !== "built") continue;
     const dir = path.join(skillsRoot, name);
     const text = readIfExists(path.join(dir, "SKILL.md"));
     if (text === null) {
@@ -328,53 +233,21 @@ function validateSkills(rootDir = path.resolve(__dirname, "..")) {
     edgesBySkill.set(name, edgeFields(text));
   }
   errors.push(...checkReciprocity(edgesBySkill));
-  errors.push(...checkPortMaps(rootDir, catalog.skills, baseline));
-  return { ok: errors.length === 0, errors, built: edgesBySkill.size, legacy: folders.length - edgesBySkill.size };
+  return { ok: errors.length === 0, errors, built: edgesBySkill.size };
 }
 
-/**
- * Regenerates baseline-sections.md from the skills at a git ref.
- * @param {string} rootDir
- * @param {string} ref
- */
-function writeSnapshot(rootDir, ref) {
-  const git = (args) => execFileSync("git", args, { cwd: rootDir, encoding: "utf8" });
-  const names = git(["ls-tree", "--name-only", `${ref}:${SKILLS_DIR.split(path.sep).join("/")}`])
-    .split("\n")
-    .filter((n) => n && !n.includes("."));
-  const out = [
-    `# Baseline skill headings (${ref})`,
-    "",
-    "Generated by `node scripts/validate-skills.cjs --snapshot <ref>`. Do not edit by hand.",
-    "`scripts/validate-skills.cjs` checks port-map coverage against this list (skill-loop D55).",
-    "",
-  ];
-  for (const name of names) {
-    const text = git(["show", `${ref}:.agents/skills/${name}/SKILL.md`]);
-    out.push(`## \`${name}\``, "", ...headings(text).map((h) => `- \`${h}\``), "");
-  }
-  fs.writeFileSync(path.join(rootDir, BASELINE), out.join("\n"));
-  return names.length;
-}
-
-/** @param {string[]} argv */
-function runCli(argv = process.argv.slice(2)) {
-  const rootDir = path.resolve(__dirname, "..");
-  if (argv[0] === "--snapshot") {
-    const count = writeSnapshot(rootDir, argv[1] || "HEAD");
-    console.log(`validate-skills: wrote ${BASELINE} (${count} skills)`);
-    return 0;
-  }
-  const result = validateSkills(rootDir);
+/** @returns {number} exit code */
+function runCli() {
+  const result = validateSkills(path.resolve(__dirname, ".."));
   if (!result.ok) {
     console.error("validate-skills: FAILED");
     result.errors.forEach((e) => console.error(`  - ${e}`));
     return 1;
   }
-  console.log(`validate-skills: OK (${result.built} built, ${result.legacy} legacy v0.42.0)`);
+  console.log(`validate-skills: OK (${result.built} built)`);
   return 0;
 }
 
 if (require.main === module) process.exit(runCli());
 
-module.exports = { validateSkills, runCli, frontmatter, headings, normalizeHeading, tableRows };
+module.exports = { validateSkills, runCli, frontmatter, headings, tableRows };

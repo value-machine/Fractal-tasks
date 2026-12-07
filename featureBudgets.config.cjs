@@ -4,7 +4,7 @@
  * @relatedFiles
  * - scripts/validate-feature-size.js
  * - scripts/generate-feature-baseline.js
- * - .claude/rules/architecture.md § Feature granularity
+ * - .claude/rules/app-code.md § Feature granularity
  */
 /** @type {import('./scripts/feature-size-lib').FeatureBudgetsConfig} */
 module.exports = {

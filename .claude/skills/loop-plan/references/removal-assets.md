@@ -4,8 +4,8 @@ Used by [`remove-feature.md`](remove-feature.md).
 
 This is the scope for a feature removal ([`remove-feature.md`](remove-feature.md)): everything living in the repo that could plausibly
 reference a feature/component by name or by import, plus its adjacent configuration.
-Work through these categories when mapping references (Phase 1) and when building the
-removal plan (Phase 3). Not every category applies to every repo — skip what doesn't exist.
+Work through these categories when mapping references and when building the
+removal plan. Not every category applies to every repo — skip what doesn't exist.
 
 ## In scope
 
@@ -42,5 +42,5 @@ removal plan (Phase 3). Not every category applies to every repo — skip what d
 - **Changelog / release-note history.** These are a record of the past, not live references; don't
   edit or delete old entries even if they mention the removed feature.
 - **Anything outside this repo** (other services, other repos, published package consumers). If the
-  target is part of a public API or a package other repos might import, say so explicitly in Phase 2
+  target is part of a public API or a package other repos might import, say so explicitly when classifying
   as a reason something stays in "uncertain," since a single-repo scan can't see those consumers.

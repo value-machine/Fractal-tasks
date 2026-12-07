@@ -19,7 +19,9 @@ In-repo development backlog for coding agents and local UI.
 | Services   | `services/`   | `appTasksDomain` (validation/logic), `appTasksApiService` (HTTP to dev API)                                                                         |
 | Types      | `types/`      | `AppTask`, `ActiveTaskStatus`, file path constants                                                                                                  |
 
-**Config SSOT:** `src/config/app-tasks.json` (active), `src/config/app-tasks-archive.json` (done).
+**Config SSOT:** `src/config/app-tasks.json` (active), `src/config/app-tasks-archive.json` (done). Each task has `title`, `description`, `status`, and an optional `outcome`: a kebab-case id shared by the slices of one size-cut outcome (`.agents/skills/loop-refine/references/outcome-slices.md`). Any other key fails the parse.
+
+- The `outcome` id is kept on parse, archive and restore but not shown on `/tasks` (outcome-record D6, v0.44.0).
 
 **Dev API (Vite serve only):** `vite-plugin-dev-tasks.ts` — `/__dev/tasks`, `/__dev/tasks/archive`, `/__dev/tasks/restore`.
 
@@ -40,7 +42,7 @@ Colocated `*.test.ts` under `services/`; shared wrappers in `tests/test-utils.ts
 
 - `vite-plugin-dev-tasks.ts` (project root)
 - shadcn/ui kit (`src/components/common/`), lucide-react, dnd-kit (reorder). Styling uses theme token utilities only (`elevation-*`, `duration-(--duration-*)`, color tokens), so rows follow the active theme and light/dark mode.
-- Agent skills: `.agents/skills/loop-backlog/SKILL.md` (order, pick-up, onboarding), `loop-verdict` (archive on Pass)
+- Agent skills: `.agents/skills/loop-backlog/SKILL.md` (order, pick-up, onboarding), `loop-verdict` (archive on Pass), `loop-refine/references/outcome-slices.md` (the `outcome` id)
 
 ## Onboarding
 

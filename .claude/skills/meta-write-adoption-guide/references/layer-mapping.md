@@ -1,6 +1,6 @@
 # Layer mapping (generic → home repo → target repo)
 
-Use when writing §2 and §7 of an adoption guide. **Do not** assume every repo has `.agents/skills`. In the adoption guide body, use **“example (home repo)”** — not the home product name (see [`voice-and-naming.md`](voice-and-naming.md)).
+Use when writing §2 and §7 of an adoption guide. **Do not** assume every repo has `.agents/skills`. In the adoption guide body, use **“example (home repo)”** — not the home product name (see the template's § Rules for the writer).
 
 | Generic layer | Purpose | Example (home repo) | Typical alternatives in other repos |
 |---------------|---------|---------------------|-------------------------------------|

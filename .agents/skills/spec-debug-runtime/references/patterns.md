@@ -4,7 +4,7 @@ Searchable reference for `.agents/skills/spec-debug-runtime/SKILL.md`.
 
 Use this file as a **lookup table**, not prose to skim. Search for exact symptom strings, Postgres error codes (`42501`, `42703`, `42P10`, `08P01`), HTTP/CORS tokens, subsystem names (`RLS`, `JWT`, `Edge Function`, `storage`), framework messages (`Maximum update depth`), and names from recent migrations or refactors.
 
-Add new patterns at the bottom as they prove reusable across incidents.
+Add new patterns at the bottom as they prove reusable across incidents. Each entry has the shape symptom class → likely causes → discriminator question (Key question) → first diagnostic move (Debug approach), plus search tokens. Quality gate: it names a bug class, not one incident, and its key question tells it apart from the neighbouring patterns. This file is protected: an entry is written through [`meta-learn-lessons`](../../meta-learn-lessons/SKILL.md) after the owner's yes.
 
 ---
 
@@ -18,23 +18,13 @@ Add new patterns at the bottom as they prove reusable across incidents.
 
 ---
 
-## N8N: Unused Respond to Webhook node (500)
-
-- Symptom: Webhook returns 500 with message "Unused Respond to Webhook node found in the workflow"
-- Root cause: Webhook node Response Mode is set to auto-respond (default) but a Respond to Webhook node exists downstream
-- Key question: "Is the Webhook node's Response Mode set to 'Using Respond to Webhook node'?"
-- Debug approach: Check N8N workflow configuration, not code - verify Response Mode setting in Webhook node (N8N v1.114+ requires explicit configuration)
-- Tokens: `Respond to Webhook`, `Unused Respond`
-
----
-
 ## Auth: Protected route redirects before role loads
 
-- Symptom: Protected routes (e.g., admin pages) redirect to fallback route on page refresh, even though user has proper role. User sees redirect flash before staying on page, or gets redirected incorrectly.
-- Root cause: `loading` state becomes `false` before `userRole` is fetched. useEffect that fetches role runs on mount when `user` is `null` (initial state) and sets `loading: false` prematurely, allowing ProtectedRoute to render and redirect before role is available.
+- Symptom: A guarded route redirects to the fallback on page refresh although the user has the right role; a redirect flash, or a wrong redirect.
+- Root cause: the auth `loading` state becomes `false` before the role is fetched. The effect that fetches the role runs on mount while `user` is still `null` and ends loading early, so the route guard renders and redirects before the role is known.
 - Key question: "Is the loading state being set to false before the initial session check completes?"
 - Debug approach: Track when `loading` changes to `false` relative to when `user` is set and when `userRole` is fetched. Use a ref to track if initial session check has completed before allowing `loading` to be set to `false` for null/anonymous users.
-- Tokens: `ProtectedRoute`, refresh, redirect flash, role
+- Tokens: route guard, refresh, redirect flash, role
 
 ---
 
@@ -54,7 +44,7 @@ Add new patterns at the bottom as they prove reusable across incidents.
 - Symptom: Commands like `pnpm type-check`, `pnpm lint`, or `pnpm test` appear to hang indefinitely in PowerShell/Cursor, especially in hooks or scripts
 - Root cause: PowerShell doesn't always propagate exit codes correctly. Commands may fail but PowerShell returns 0, causing Cursor to wait indefinitely for a clear termination signal
 - Key question: "Is the command actually hanging, or is Cursor waiting for an exit code that never comes?"
-- Debug approach: Check `.claude/rules/platform.md` for exit code handling patterns. Add explicit exit code handling: `command 2>&1; if ($LASTEXITCODE -ne 0) { exit 1 }` for PowerShell, or `command || exit 1` for bash scripts
+- Debug approach: Exit code handling patterns: `documentation/DOC_WINDOWS_SHELL.md`. Add explicit exit code handling: `command 2>&1; if ($LASTEXITCODE -ne 0) { exit 1 }` for PowerShell, or `command || exit 1` for bash scripts
 - Tokens: PowerShell, `$LASTEXITCODE`, hook, stale
 
 ---
@@ -69,16 +59,6 @@ Add new patterns at the bottom as they prove reusable across incidents.
 
 ---
 
-## React: state vs URL desynchronization
-
-- Symptom: Component creates new resources (conversations, items) on second action even though URL shows correct ID. State shows null/undefined but URL param exists.
-- Root cause: Component checks only state (`currentConversationId`) but ignores URL params (`paramConversationId`). Race condition where routing effect hasn't loaded resource yet but URL already indicates existing resource.
-- Key question: "Is the component checking both state AND URL params when determining resource context?"
-- Debug approach: Check if `paramConversationId` exists in URL but state is null - if so, use `paramConversationId` as fallback. Log both values to identify desynchronization. Use `effectiveId = stateId ?? (paramId && hasData ? paramId : null)` pattern.
-- Tokens: URL params, useParams, race
-
----
-
 ## Postgres: invalid UUID — array index passed as id
 
 - Symptom: Database error "invalid input syntax for type uuid: '1'" or similar when saving records with foreign key relationships. Error occurs when creating linked records (files, messages, etc.).
@@ -89,43 +69,13 @@ Add new patterns at the bottom as they prove reusable across incidents.
 
 ---
 
-## localStorage cleared on logout breaks routing persistence
-
-- Symptom: Feature works correctly on window close/reopen but fails after logout/login. Routing or state restoration doesn't work after login even though it works on refresh.
-- Root cause: `clearUserLocalStorage()` function clears localStorage keys that should persist across logout/login. Keys are user-specific but being cleared unnecessarily, breaking persistence.
-- Key question: "Is the localStorage clearing function removing keys that should persist across logout/login sessions?"
-- Debug approach: Check `clearUserLocalStorage()` function - verify which keys are cleared. User-specific keys (e.g., `lastOpenedChat:v1:{userId}`) should typically persist unless there's a security/privacy reason to clear them. Compare behavior: window close/reopen (keys persist) vs logout/login (keys cleared).
-- Tokens: localStorage, logout, persist
-
----
-
 ## CORS preflight: custom header not allowed (generic Failed in UI)
 
 - Symptom: Browser console shows "Request header field X-Header-Name is not allowed by Access-Control-Allow-Headers in preflight response" but frontend only shows generic "I encountered an error: Failed" message. Request fails before reaching server.
 - Root cause: Edge function CORS configuration doesn't include custom headers being sent by frontend. Preflight OPTIONS request fails, causing fetch to throw generic error that gets truncated to just "Failed".
-- Key question: "Are all custom headers (x-title, http-referer, etc.) listed in the edge function's Access-Control-Allow-Headers?"
-- Debug approach: Check browser Network tab for OPTIONS preflight request - verify which headers are being sent vs allowed. Check edge function CORS configuration (`_shared/cors.ts`) - ensure all custom headers match exactly (case-sensitive). Improve frontend error handling to detect network/CORS errors and show clearer messages.
+- Key question: "Is every custom header the frontend sends listed in the Edge Function's Access-Control-Allow-Headers?"
+- Debug approach: Check browser Network tab for OPTIONS preflight request - verify which headers are being sent vs allowed. Check the Edge Function's CORS configuration (shared code lives in `supabase/functions/_shared/`) - ensure all custom headers match exactly (case-sensitive). Improve frontend error handling to detect network/CORS errors and show clearer messages.
 - Tokens: `CORS`, `OPTIONS`, `Access-Control-Allow-Headers`, preflight
-
----
-
-## React: stale local copy returned after setState in async flow
-
-- Symptom: Data appears in UI but disappears after save/reload, or save fails with validation errors. Only happens on first message or specific scenarios. Subsequent operations work fine.
-- Root cause: Async function creates local copy of state array (`let localArray = initialArray`), updates React state via callbacks (`setState`), but local copy isn't updated. When function returns, it returns stale local copy instead of updated state.
-- Key question: "Is the async function returning a local copy of state that was never updated, even though React state was updated via callbacks?"
-- Debug approach: Check if async function returns state - verify returned value matches React state. Look for `let localArray = initialArray` pattern followed by `setState` updates but no `localArray = updatedArray`. Fix: Update local copy before returning, or return updated state from callback.
-- Tokens: stale closure, setState, async
-
----
-
-## Postgres: ON CONFLICT mismatch after migration (42P10)
-
-- Symptom: Database error `42P10` "there is no unique or exclusion constraint matching the ON CONFLICT specification" when upserting/inserting records. Error occurs after database migrations that changed primary keys or unique constraints.
-- Root cause: Migration changed table constraints (e.g., primary key from `(assistant_id, tool_name)` to `(assistant_id, tool_id)`) but application code still references old constraint in `ON CONFLICT` clauses or queries.
-- Key question: "Did a recent migration change the primary key or unique constraint that this code references?"
-- Debug approach: Check migration files for table schema changes - verify current primary key/constraints match what code expects. Look for `ON CONFLICT` clauses, upsert operations, or unique constraint checks. Fix: Update code to use new constraint columns (may require lookup if old column is deprecated but kept for compatibility).
-- Tokens: `42P10`, `ON CONFLICT`, migration
 
 ---
 
@@ -144,7 +94,8 @@ Add new patterns at the bottom as they prove reusable across incidents.
 - Value read from a closure or computed inside an async callback is used before it runs; or Handler A sets state, Handler B runs before React flushes and reads stale state.
 - Key question: "Is the value built synchronously and passed in, or only available inside a callback? Does the next handler receive the updated value or a stale snapshot?"
 - Debug approach: Build values synchronously before async calls; pass updated data forward explicitly; use refs for cross-handler communication. In loops, pass a getter (`getX: () => liveValue`) instead of a snapshot.
-- Examples: Form submit clears values; earlier messages disappear on save; data disappears after save; sequential operations revert earlier status.
+- Examples: Form submit clears values; data shows in the UI but disappears after save or reload; an async function copies state into a local variable, updates React state through callbacks, and returns the stale local copy; a component reads only state and ignores the id in the URL, so it creates a new resource while the routing effect is still loading the existing one (use the URL param as fallback); sequential operations revert an earlier status because handler B read state before React flushed handler A's update.
+- Tokens: stale closure, setState, async, `useParams`, race
 
 ---
 
@@ -153,8 +104,8 @@ Add new patterns at the bottom as they prove reusable across incidents.
 - Code expects a column, constraint, or table name that no longer exists (or vice versa), usually after a migration.
 - Key question: "Did migrations run on this environment? Do column names, constraint names, and ON CONFLICT clauses match the current DB schema?"
 - Debug approach: Check migration files; query `information_schema.columns` for the affected table; verify constraint names; run missing migrations. Watch for staging/production drift.
-- Examples: `ON CONFLICT` 42P10 after a migration; "column X does not exist" in one environment but not another; trigger references a dropped column.
-- Tokens: `42703`, migration drift, RLS
+- Examples: `42P10` "no unique or exclusion constraint matching the ON CONFLICT specification" after a migration changed a primary key or unique constraint the upsert still names; "column X does not exist" in one environment but not another; trigger references a dropped column.
+- Tokens: `42703`, `42P10`, `ON CONFLICT`, migration drift, RLS
 
 ---
 
@@ -182,8 +133,18 @@ Add new patterns at the bottom as they prove reusable across incidents.
 - Symptom: `promote-to-production.yml` fails at "Verify fast-forward preconditions" with `main is not an ancestor of develop`. Local `git diff origin/main origin/develop` may show only small deltas while history is forked.
 - Root cause: Same logical change landed on **`main`** and **`develop`** as **sibling commits** (common in Model B: squash PR merged to `main` while an equivalent commit was pushed to `develop`).
 - Key question: "Does `git log --oneline --graph origin/main origin/develop` show two branches after one parent?"
-- Debug approach: Reconcile on `develop` (`git merge origin/main`, push, green CI), then re-run promote — SSOT `.agents/skills/loop-ship/references/push-safety.md` § Ancestor failure. On PowerShell, verify `merge-base --is-ancestor` with `$LASTEXITCODE` alone.
+- Debug approach: Reconcile on `develop` (`git merge origin/main`, push, green CI), then re-run promote — SSOT `.agents/skills/loop-ship/references/modes-ab.md` § Ancestor failure. On PowerShell, verify `merge-base --is-ancestor` with `$LASTEXITCODE` alone.
 - Tokens: promote, ancestor, Model B, fast-forward, develop, main
+
+---
+
+## Persisted client state cleared on logout
+
+- Symptom: a feature that restores state (last route, last opened item, preferences) works after closing and reopening the window, but not after logout and login.
+- Root cause: the logout cleanup removes localStorage keys that were meant to survive it. Per-user keys usually should persist unless there is a security or privacy reason to clear them.
+- Key question: "Which keys does the logout path clear, and should each of them survive a logout?"
+- Debug approach: compare the stored keys after close / reopen with those after logout / login.
+- Tokens: localStorage, logout, persist
 
 ---
 

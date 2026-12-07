@@ -13,7 +13,7 @@ A sentence in `BRIEF.md` that `loop-plan` or `loop-build` would treat as fact ab
 
 Not claims: the problem, the success check, scope choices, owner answers, and sizes. Those are decisions, not facts about the code.
 
-**Skip** the check only when the brief makes no checkable claim (compound-engineering-adoption D5). It runs at every size: a wrong claim costs a build round however small the lap.
+**Skip** the check only when the brief makes no checkable claim (compound-engineering-adoption D5). It runs at sizes S and M: a wrong claim costs a build round. At XS the drafting agent opens each named path itself instead, because the row names one edge and the subagent would cost more than the lap ([`loop-refine`](../SKILL.md) § XS lane, xs-fast-lane D1).
 
 ## Dispatch
 

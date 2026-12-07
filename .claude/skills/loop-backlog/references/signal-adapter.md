@@ -1,6 +1,6 @@
 # Signal adapter (optional)
 
-Turn this on in an app that has user-signal tables, for example `error_logs` and `app_feedback` as in TMI-apps/MILA. Read by [`loop-backlog`](../SKILL.md) § Steps 2 when the adapter is on. Ported from MILA `backlog-management` (v0.42.0 of this harness has no such tables, so the adapter is off by default, skill-loop D15). Adapt table and column names to the app. With the adapter on, ranking adds **impact × frequency** (skill-loop D16).
+Turn this on in an app that has user-signal tables, for example `error_logs` and `app_feedback` as in TMI-apps/MILA. Read by [`loop-backlog`](../SKILL.md) § Steps 2 when the adapter is on. Ported from MILA `backlog-management` (this harness has no such tables, so the adapter is off by default, skill-loop D15). Adapt table and column names to the app. With the adapter on, ranking adds **impact × frequency** (skill-loop D16).
 
 ## Signals and statuses
 
@@ -43,7 +43,7 @@ For each signal still open after catch-up:
 - Matches an existing task → add the link to that task.
 - Orphan → draft one suggested task per root cause (title, description, links). Several hashes with one cause share one task.
 
-Suggested tasks join the ranking in `loop-backlog` § Steps 3 and are written when the owner confirms the order.
+Suggested tasks join the ranking in `loop-backlog` § Steps 4 and are written when the owner confirms the order.
 
 
 ## Write signal statuses (one data migration per run)

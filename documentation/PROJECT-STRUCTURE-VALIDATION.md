@@ -45,7 +45,7 @@ Humans: pre-commit runs `validate:structure:staged` on relevant staged files; ru
 
 ### Feature size budget exceeded
 
-- Split the feature into smaller bounded contexts, or add a justified waiver in `featureBudgets.config.cjs` (see architecture rule § Feature granularity).
+- Split the feature into smaller bounded contexts, or add a justified waiver in `featureBudgets.config.cjs` (see `app-code` rule § Feature granularity).
 
 ### Missing feature `README.md`
 
@@ -54,6 +54,16 @@ Humans: pre-commit runs `validate:structure:staged` on relevant staged files; ru
 ### Temporary files
 
 - Use the `temp_` prefix for disposable artifacts; temporary **docs** belong under `documentation/jobs/` or `documentation/temp/` (not `documentation/` root without `DOC_` prefix).
+
+### Tooling artifacts (build / deploy CLIs)
+
+When tooling writes local state (e.g. Wrangler → `.wrangler/`, Claude Code → `.claude/worktrees/`):
+
+1. Add the path to the tracked **`.gitignore`** (protected — ask). The validator skips untracked paths ignored by tracked `.gitignore` files; personal excludes (`.git/info/exclude`, global) don't count, so results match on every machine. Tracked files are always validated.
+2. Optional fallback for runs without git: add it to `DEFAULT_IGNORE_PATTERNS` in `scripts/project-structure-validator.js`.
+3. Whitelist any new root config file (e.g. `wrangler.jsonc`) in `projectStructure.config.cjs`.
+
+Otherwise `pnpm validate:structure` fails after the first local build. See `documentation/DOC_CLOUDFLARE_WORKERS.md`.
 
 ## Related validation
 

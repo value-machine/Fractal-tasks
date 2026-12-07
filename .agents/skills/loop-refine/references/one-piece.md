@@ -24,6 +24,7 @@ Under the away switch this counts as a true tie: take the recommended piece, log
 
 ## After the answer
 
+- Retitle the top task in `src/config/app-tasks.json` to the chosen piece, so the archive entry at Pass names what landed; the lap slug from step 1 stays. Under [`loop-orchestrate`](../../loop-orchestrate/SKILL.md), report the new title to the orchestrator instead (refine-ready-check D3).
 - Draft the brief for the chosen piece only, and log the split in `DECISIONS.md`.
 - Write each other piece as a backlog task right after the current top task, as step 8 does for size cuts (skill-loop D44). Under [`loop-orchestrate`](../../loop-orchestrate/SKILL.md) the thread doesn't edit `app-tasks.json`: it reports the pieces to the orchestrator, which writes them (orchestrator-parallel-laps D3).
 

@@ -7,10 +7,17 @@
 export type ActiveTaskStatus = "to-do" | "in-progress";
 export type TaskStatus = ActiveTaskStatus | "done";
 
+/** On-disk contract shared by agents and `/tasks`: the parser rejects any key not listed here. */
 export interface AppTask {
   title: string;
   description: string;
   status: TaskStatus;
+  /**
+   * Shared by the slices of one outcome that a size cut spread over several laps, so its goal and
+   * order survive the first lap's folder (`.agents/skills/loop-refine/references/outcome-slices.md`).
+   * Optional: rows without it round-trip unchanged.
+   */
+  outcome?: string;
 }
 
 export type SaveFeedback = "idle" | "saving" | "saved" | "archived" | "restored" | "error";

@@ -78,7 +78,7 @@ No automated migrator. Manual steps:
 6. After merge, **the user** tags that commit (`vX.Y.Z`) and creates a GitHub release so release-please has a baseline.
 7. Wait at least a week, then remove the `develop` ruleset and delete `develop`.
 
-**Rolling back C → A/B:** set the mode back via a PR; relax the `main` ruleset to deletion + non_fast_forward; recreate `develop` from `main` (or, inside the waiting week, heal it with `git merge origin/main` per § Promote to production § Ancestor failure); restore the `develop` ruleset and Cloudflare staging; resume promote.
+**Rolling back C → A/B:** set the mode back via a PR; relax the `main` ruleset to deletion + non_fast_forward; recreate `develop` from `main` (or, inside the waiting week, heal it with `git merge origin/main` per `.agents/skills/loop-ship/references/modes-ab.md` § Ancestor failure); restore the `develop` ruleset and Cloudflare staging; resume promote.
 
 ## Finding Authoritative Rules
 

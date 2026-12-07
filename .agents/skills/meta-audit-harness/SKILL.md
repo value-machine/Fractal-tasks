@@ -2,7 +2,7 @@
 name: meta-audit-harness
 description: >-
   One harness audit with two lenses — coherence (SSOT, conflicts, overlap, handoffs, catalog
-  drift, orphans, port maps) and context cost (what loads when, cut / merge / relocate / enforce
+  drift, orphans) and context cost (what loads when, cut / merge / relocate / enforce
   with a ledger) — over AGENTS.md, CLAUDE.md, rules, skills, INDEX, the layers doc and subagent
   briefs. Runs harness_scan for facts, parallel read-only lenses, a tiered issue table, an owner
   gate and a no-information-loss pass. Use when the harness drifts, after an intake or a skill
@@ -20,21 +20,21 @@ When this skill is done, the harness is one coherent system that costs no more c
 
 | Field | Value |
 |---|---|
-| In | `AGENTS.md`, `CLAUDE.md`, `.claude/rules/*`, `.agents/skills/**` (incl. port maps), `documentation/DOC_RULES_INDEX.md`, `documentation/DOC_AGENT_WORKFLOW_LAYERS.md`, `documentation/jobs/harness/entry-points.yaml` |
+| In | `AGENTS.md`, `CLAUDE.md`, `.claude/rules/*`, `.agents/skills/**`, `documentation/DOC_RULES_INDEX.md`, `documentation/DOC_AGENT_WORKFLOW_LAYERS.md`, `documentation/jobs/harness/entry-points.yaml` |
 | Out | Issue table and ledger under `documentation/jobs/harness/`; approved edits to the harness corpus |
-| Calls | coherence lens → [`references/coherence-audit.md`](references/coherence-audit.md) (scan: `.agents/skills/meta-audit-harness/scripts/harness_scan.cjs`) · context-cost lens → [`references/context-cost.md`](references/context-cost.md) · if one rule file needs grading or a rewrite → [`meta-grade-rule`](../meta-grade-rule/SKILL.md) · if a landed change needs a fork porting note → [`meta-write-adoption-guide`](../meta-write-adoption-guide/SKILL.md) |
+| Calls | coherence lens → [`references/coherence-audit.md`](references/coherence-audit.md) (scan: `.agents/skills/meta-audit-harness/scripts/harness_scan.cjs`) · context-cost lens → [`references/context-cost.md`](references/context-cost.md) · if one rule file needs grading or a rewrite → [`meta-grade-rule`](../meta-grade-rule/SKILL.md) · if saved lessons may no longer match the code (a health check, or a lens finds one stale) → [`meta-learn-lessons`](../meta-learn-lessons/SKILL.md) refresh job ([`references/refresh.md`](../meta-learn-lessons/references/refresh.md)) · if a landed change needs a fork porting note → [`meta-write-adoption-guide`](../meta-write-adoption-guide/SKILL.md) |
 | Called by | [`meta-write-skill`](../meta-write-skill/SKILL.md) (spine change), [`meta-intake-harness`](../meta-intake-harness/SKILL.md) (after apply), [`meta-learn-lessons`](../meta-learn-lessons/SKILL.md) (structural conflict) · owner |
 | Next | Back to the caller; a large restructure becomes a backlog task (`loop-backlog`) |
 | Owner stops | The issue-table gate (no edit before the owner picks rows); protected paths (`agent-behavior` rule § Protected Files) |
 
 ## Steps
 
-1. **Pick the lenses:** coherence for drift, conflicts or after an intake; context cost for "too long" or a full context; both for a health check. `--quick` runs the scan plus the conflict, handoff and catalog lenses.
-2. **Scan facts:** `node .agents/skills/meta-audit-harness/scripts/harness_scan.cjs` (always-on bytes, missing refs, orphans, frontmatter). Budget findings are advisory, never blocking.
-3. **Run the lenses read-only**, in parallel subagents per [`references/subagent-briefs.md`](references/subagent-briefs.md). The coherence lens also checks every port map against `router/references/baseline-sections.md` (skill-loop D55). The context-cost lens maps load tiers and tests each instruction (inferable, stated elsewhere, enforced, enforceable, procedure, verbose) and protects scar tissue and consent gates.
-4. **Synthesize one table:** `# | tier | domain | where | issue | why | resolution | SSOT owner`, plus the savings table for cost findings. Blocking = broken spine or contradiction; advisory = budget, wording.
+1. **Pick the lenses:** coherence for drift, conflicts or after an intake; context cost for "too long" or a full context; both for a health check, which also runs the [`meta-learn-lessons`](../meta-learn-lessons/SKILL.md) refresh job (saved lessons against the code). `--quick` runs the scan plus the conflict, handoff and catalog lenses.
+2. **Scan facts:** `node .agents/skills/meta-audit-harness/scripts/harness_scan.cjs` (always-on bytes, missing refs, orphans, frontmatter). The always-on budget is a ratchet enforced in `pnpm test:classify` (`documentation/jobs/harness/entry-points.yaml`); lower it after a trim.
+3. **Run the lenses read-only**, in as many subagents as the audit needs, one question per lens ([`references/subagent-briefs.md`](references/subagent-briefs.md)).
+4. **Synthesize one table:** `# | tier | domain | where | issue | why | resolution | SSOT owner`, plus the savings table for cost findings. Blocking = broken spine or contradiction; advisory = wording, cosmetic duplication.
 5. **Gate:** show the table and ask which rows to apply ([`loop-refine/references/asking.md`](../loop-refine/references/asking.md)). Many files or a structural move → a backlog task for the loop instead of ad-hoc edits.
-6. **Apply approved rows** one at a time; supersede, don't silently delete. Rule descriptions: YAML first, then the `AGENTS.md` catalog.
+6. **Apply approved rows** one at a time; supersede, don't silently delete.
 7. **No-information-loss pass:** every removed or moved instruction has a ledger row (`MISSING` = 0). Reconcile the router, catalog and `loop-map.md`, then run `pnpm validate:skills`, `pnpm validate:docs`, `pnpm test:classify`.
 
 ## Examples

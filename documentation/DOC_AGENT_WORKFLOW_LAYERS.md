@@ -25,7 +25,7 @@ STOP 1  loop-backlog → loop-refine          (owner: pick / confirm the top tas
 STOP 2  loop-verdict on the preview          (owner: Pass / Change / Drop; none with no owner test)
 ```
 
-Between the stops the agent asks only per `.claude/rules/agent-behavior.md` § When to ask: a conflict with a recorded decision, a true tie, a new dependency, a structural fix too big for the lap, a data or irreversible change, or cost / an external service. Full map, sizes and how a lap is located: [`loop-map.md`](../.agents/skills/router/references/loop-map.md).
+Between the stops the agent asks only per `.claude/rules/agent-behavior.md` § When to ask (the stop list). Full map, sizes and how a lap is located: [`loop-map.md`](../.agents/skills/router/references/loop-map.md).
 
 ## Proactive guards (rule-triggered)
 
@@ -56,10 +56,10 @@ On-demand, outside the loop: should-we-align with industry practice → [`spec-s
 | Item | Path |
 |------|------|
 | How to write a guide | `.agents/skills/meta-write-adoption-guide/SKILL.md` |
-| Output folder (config in skill) | `documentation/handoffs/` |
-| Template + voice rules | `.agents/skills/meta-write-adoption-guide/references/adoption-guide-template.md`, `references/voice-and-naming.md` |
+| Output folder | `documentation/handoffs/` |
+| Template + voice rules | `.agents/skills/meta-write-adoption-guide/references/adoption-guide-template.md` |
 
-Copy `meta-write-adoption-guide/` to other projects and adjust the skill **Configuration** block (output folder, repo display name).
+Copy `meta-write-adoption-guide/` to other projects and adjust the output folder and repo name in its template's writer rules.
 
 ## Local git: commit → push (`loop-ship`)
 
@@ -108,7 +108,7 @@ See `.claude/rules/git-workflow.md` § Mode-aware branch gate (`src/config/git-w
 ## Release and versioning
 
 - Mode-aware changesets: `documentation/DOC_CHANGESETS.md` + conventional commits ([`loop-ship/references/commit-standards.md`](../.agents/skills/loop-ship/references/commit-standards.md)).
-- Version source per table → **version source**: Model A/B bump with each landing on `develop` in `loop-ship`, and production is **Promote to production** after the owner's Pass; Model C has no per-PR bump — release-please opens a release PR on `main`, and the owner's Pass merges the lap's PR.
+- Version source and production per model: `.claude/rules/git-workflow.md` § Mode behavior table → **version source**, **production**.
 
 ## When you change something
 
@@ -121,7 +121,6 @@ See `.claude/rules/git-workflow.md` § Mode-aware branch gate (`src/config/git-w
 | A loop stage (add, rename, reorder) | `router/references/loop-map.md`, `router/references/catalog.md`, the neighbor stages' Edges (Calls ⇄ Called by — `pnpm validate:skills`) |
 | Any skill | `meta-write-skill/references/skill-template.md` structure + catalog row; `pnpm validate:skills` |
 | The stop list / when to ask | `.claude/rules/agent-behavior.md` § When to ask; `loop-refine/references/asking.md` for *how* |
-| Rules registry for skills | `.agents/skills/loop-plan/references/rules-registry.md`; callers link only |
 | A guard's trigger | the rule section in § Proactive guards above + the loop skills' `Calls` lines |
 | New cross-repo adoption guide | `meta-write-adoption-guide` skill; file under `documentation/handoffs/*_ADOPTION_GUIDE.md` |
 

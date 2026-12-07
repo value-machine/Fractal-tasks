@@ -1,6 +1,6 @@
 # Vendor: Supabase (MCP path)
 
-Worked example for [`research-api.md`](research-api.md). Ported from `api-integrate/references/vendor-supabase.md` (v0.42.0).
+Worked example for [`research-api.md`](research-api.md).
 
 This fork's backend is Supabase. Supabase ships an MCP server (e.g. registered as `plugin-supabase-supabase` in this environment), so the default path is MCP-first, not raw REST/SQL scripts.
 

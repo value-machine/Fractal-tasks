@@ -182,7 +182,7 @@ After validating production on Workers, delete the old Pages project (dashboard 
 | Routes 404 in production | Confirm `not_found_handling: "single-page-application"` |
 | Empty app / missing config in production | `VITE_*` not set as Workers Builds **build** variables |
 
-**Agents:** after changing Wrangler/Cloudflare setup, keep `.wrangler/` in the tracked `.gitignore` (the structure validator skips git-ignored paths — `.claude/rules/file-placement.md` § Tooling artifacts), and whitelist new root files in `projectStructure.config.cjs`.
+**Agents:** after changing Wrangler/Cloudflare setup, keep `.wrangler/` in the tracked `.gitignore` (the structure validator skips git-ignored paths — `documentation/PROJECT-STRUCTURE-VALIDATION.md` § Tooling artifacts), and whitelist new root files in `projectStructure.config.cjs`.
 
 ## Related docs
 

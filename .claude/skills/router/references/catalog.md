@@ -1,6 +1,6 @@
 # Skill catalog (registry)
 
-Registry for `scripts/validate-skills.cjs` (admission check, skill-loop D37). Every skill folder in `.agents/skills/` must be either a v0.42.0 skill listed in [`baseline-sections.md`](baseline-sections.md) or a row below. A `built` row is fully checked; `planned` rows are the target of the skill-loop rework.
+Registry for `scripts/validate-skills.cjs` (admission check, skill-loop D37). Every skill folder in `.agents/skills/` must have a row below. The Replaces column and the retired table are provenance only: the v0.42.0 skills live in git history, and the check does not read them. A `built` row is fully checked; `planned` rows are the target of the skill-loop rework.
 
 Decisions: [`DOC_DECISION_LOG.md`](../../../../documentation/DOC_DECISION_LOG.md) § skill-loop. Structure: [`meta-write-skill/references/skill-template.md`](../../meta-write-skill/references/skill-template.md).
 

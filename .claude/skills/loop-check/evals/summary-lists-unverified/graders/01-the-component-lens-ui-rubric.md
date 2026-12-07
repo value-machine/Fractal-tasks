@@ -4,4 +4,4 @@ focus: trace
 weight: 1
 ---
 
-The component lens (UI rubric or its quick checklist) is applied to the changed component.
+The component lens is applied to the changed component: the review looks at it against the kit, token, state or accessibility checks.

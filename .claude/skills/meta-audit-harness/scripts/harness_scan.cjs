@@ -147,18 +147,15 @@ function looksLikeRepoPath(value) {
   );
 }
 
+const ROOT_DIRS = [".cursor", ".claude", ".agents", "documentation", "src"];
+
 function resolveRef(ref, sourceFile) {
   const normalized = ref.replace(/^\.\//, "");
   if (/^[a-z0-9-]+\/RULE\.mdc$/i.test(normalized)) {
     return path.join(ROOT, ".cursor", "rules", normalized);
   }
-  if (
-    normalized.startsWith(".cursor/") ||
-    normalized.startsWith(".claude/") ||
-    normalized.startsWith(".agents/") ||
-    normalized.startsWith("documentation/") ||
-    normalized.startsWith("src/")
-  ) {
+  // scanRefs strips a trailing slash, so a bare top-level dir ("src/") arrives as "src".
+  if (ROOT_DIRS.some((dir) => normalized === dir || normalized.startsWith(`${dir}/`))) {
     return path.join(ROOT, normalized);
   }
   return path.join(path.dirname(sourceFile), normalized);

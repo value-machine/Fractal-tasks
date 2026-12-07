@@ -1,6 +1,6 @@
 # Commit standards — version, changelog, message, hooks
 
-Used by [`loop-ship`](../SKILL.md). Ported from `finish` (v0.42.0) § Version and changelog gate, § Semantic Versioning, § Commit Message Standards, § Faster commit. Which rows apply depends on `git-workflow` rule § Mode behavior table → **version source**.
+Used by [`loop-ship`](../SKILL.md). Which rows apply depends on `git-workflow` rule § Mode behavior table → **version source**.
 
 ## Version and changelog gate
 
@@ -77,7 +77,7 @@ Closes #123
 After `git add`, expect hook behavior per **`documentation/DOC_AGENT_WORKFLOW_LAYERS.md`** § Local git (classifier SSOT: `scripts/change-classify.cjs`). Do not duplicate the matrix here.
 
 - **Preview hook test selection:** `pnpm test:staged` (dry-run — does not run tests). **Run hook tests without committing:** `pnpm test:staged:live`. Classifier reads staged files only — `git add` before preview.
-- **Full local run:** `pnpm test:classify && pnpm test:run` (more than CI runs on a PR: `documentation/DOC_AGENT_WORKFLOW_LAYERS.md` § CI test scope). Local related or full pre-commit green is **not** merge-safe — wait for CI `test` where work lands (per `.claude/rules/git-workflow.md` § Mode behavior table → **how work lands** / **CI watcher**).
+- **Full local run and force-full:** `.claude/rules/testing.md` § Local test authority. Local green is **not** merge-safe — wait for CI `test` where work lands (per `.claude/rules/git-workflow.md` § Mode behavior table → **how work lands** / **CI watcher**).
 - **Model B concurrency:** Prefer one active agent per checkout on `develop` (`src/config/git-workflow.json`). Shared-branch contention is higher than feature branches — treat smoke signals ([`concurrency.md`](concurrency.md)) seriously.
 - **Force full locally:** `PRECOMMIT_TEST_FULL=1 pnpm test:staged` (PowerShell: `$env:PRECOMMIT_TEST_FULL=1; pnpm test:staged`).
 - Do **not** use `--no-verify` to avoid slow hooks on app-code commits; fix tests or split commits (docs/migrations separate from `src/`).

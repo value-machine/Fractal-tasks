@@ -1,6 +1,6 @@
 # Review against industry precedent
 
-Read in [`loop-plan`](../SKILL.md) whenever a plan or proposal introduces material UX, API or architecture design, at any size. The trigger is the `architecture` rule § Pattern risk (skill-loop D56). Ported from `pattern-review` (v0.42.0). This compares against **external** precedent, not "how this repo already does it". Repo-rule compliance is `loop-check`'s job; internal workaround shapes belong to [`spec-check-layer`](../../spec-check-layer/SKILL.md), which runs first when both apply.
+Read in [`loop-plan`](../SKILL.md) whenever a plan or proposal introduces material UX, API or architecture design, at any size. The trigger is the `architecture` rule § Pattern risk (skill-loop D56). This compares against **external** precedent, not "how this repo already does it". Repo-rule compliance is `loop-check`'s job; internal workaround shapes belong to [`spec-check-layer`](../../spec-check-layer/SKILL.md), which runs first when both apply.
 
 ## Procedure
 
@@ -9,7 +9,7 @@ Read in [`loop-plan`](../SKILL.md) whenever a plan or proposal introduces materi
 3. **Classify** the capability; **pick precedents**; **select dimensions** that matter for this change (agent judgment — not a fixed checklist).
 4. If review is **not needed** (trivial / no new behavioral contract) → one short paragraph and stop.
 5. If **aligned** or **acceptable product-specific** with documented tradeoffs → short summary; proceed under normal gates.
-6. If **non-standard** → write the alert ([`precedent-alert.md`](precedent-alert.md)) into the plan, **pick** the option per [`fork-checklist.md`](fork-checklist.md) § Tie resolution, and log it. Not an owner stop by itself (skill-loop D2); it becomes one only when the pick hits the stop list (data / irreversible, cost, new dependency, a conflict with a recorded decision).
+6. If **non-standard** → write the alert (§ Alert) into the plan, **pick** the option per [`fork-checklist.md`](fork-checklist.md) § Tie resolution, and log it. Not an owner stop by itself (skill-loop D2); it becomes one only when the pick hits the stop list (`agent-behavior` rule § When to ask).
 7. For `plan-section`, record it in the plan § **Pattern & precedent** ([`plan-template.md`](plan-template.md)).
 
 ---
@@ -19,6 +19,10 @@ Read in [`loop-plan`](../SKILL.md) whenever a plan or proposal introduces materi
 - **scan** (default): full lens — precedents → chosen aspects → verdict → alert when non-standard.
 - **plan-section**: write § Pattern & precedent in the plan.
 - **lite** (mid-build, no plan section): [`precedent-rubric.md`](precedent-rubric.md) § Lite pass; escalate to scan on material divergence.
+
+## Alert
+
+Used only on a material divergence. The same substance goes into the plan's § Pattern & precedent: the capability in one line, the 1–3 precedents, one row per aspect (this design · common practice · risk if we proceed), the verdict, and the options — **A** align with common practice, **B** another mainstream approach, **C** proceed as proposed, with the reason. Then the pick and its one-line reason. Log the pick in the lap's `DECISIONS.md` before adding structural coupling in application code; when the pick hits the stop list, wait for the owner's answer first.
 
 ## Output (in the plan, and one chat line)
 
