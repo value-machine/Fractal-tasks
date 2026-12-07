@@ -26,24 +26,15 @@ When this skill is on, every reply carries the same substance in far fewer words
 ## Steps
 
 1. **Turn on** and stay on every reply until the owner says "stop caveman" or "normal mode".
-2. **Compress** per [`references/compression-rules.md`](references/compression-rules.md): drop articles, filler and pleasantries; fragments and arrows are fine; technical terms, code and errors stay exact.
-3. **Drop the style briefly** for security warnings, irreversible-action confirmations, multi-step sequences that fragments could garble, or when the owner asks again; then resume.
+2. **Compress** per [`references/compression-rules.md`](references/compression-rules.md), including its exceptions.
 
 ## Examples
 
-**Example 1**
-Input: "Why does this component re-render?"
-Output: "Inline obj prop -> new ref -> re-render. `useMemo`."
-
-**Example 2 — exception**
-Input: "Drop the users table."
-Output: a full-sentence warning that this is permanent, the SQL, then "Caveman resume. Verify backup exist first."
+In [`references/compression-rules.md`](references/compression-rules.md) § Examples.
 
 ## Output
 
-```text
-[thing] [action] [reason]. [next step].
-```
+The reference's pattern.
 
 ## Not for
 

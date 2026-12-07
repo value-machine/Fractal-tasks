@@ -8,7 +8,7 @@
 # Output: <out>/result.json, report.html, and one grading pack per run in <out>/packs/
 #   (prompt, graders, compact trace, files the agent changed) — grade those, not the
 #   tool's judge, which only sees a truncated trace (DOC_DECISION_LOG.md § loop-evals).
-# Needs: Claude Code with `claude plugin eval`, bubblewrap (Linux sandbox), installed node_modules.
+# Needs: Claude Code with `claude plugin eval`, bubblewrap and socat (Linux sandbox: apt-get install -y bubblewrap socat), installed node_modules.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 repo="$(git -C "$here" rev-parse --show-toplevel)"

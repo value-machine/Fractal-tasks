@@ -1,65 +1,35 @@
 # Grounding the brief in the repo
 
-How `loop-refine` builds the perimeter, non-goals and neighbor map that go into `BRIEF.md`. Ported from `grill-me` (v0.42.0) § Codebase grounding, § Interrogation priority, § Ride vs new, § Non-goals, § Roles. The question format is [`asking.md`](asking.md).
+How `loop-refine` builds the perimeter, non-goals and neighbor map that go into `BRIEF.md`. The question format is [`asking.md`](asking.md).
 
-## Codebase grounding (mandatory, scoped)
+Work from the outside in: problem and success, perimeter, non-goals, then the neighbors and where the work attaches, then generality ([`loop-plan/references/fork-checklist.md`](../../loop-plan/references/fork-checklist.md) § Generality), then edge decisions, and the interior only where an edge choice constrains it. Draft the first three from the task, the vision and the feature READMEs; search the code only for the neighbors the perimeter implies (the feature area and its direct dependencies).
 
-Ground the brief and any edge question in repo context so ride-vs-new and boundary choices are concrete. Search **only for neighbors implied by the agreed perimeter** (steps 1–3 below) — scope the search to named neighbors once perimeter is agreed.
+## Hook map
 
-| Stage | Action |
-|---|---|
-| **Steps 1–3** (problem, perimeter, non-goals) | Draft from the task, `documentation/DOC_APP_VISION.md` and the feature READMEs; ask only for gaps. Defer the wider codebase search until step 4. |
-| **Step 4** (neighbor map) | For each neighbor from the agreed perimeter, search narrowly (its feature area + direct dependencies, ~3–5 files) and trace its flow end-to-end (UI → hook/service → API/edge → DB/storage) in one plain-language sentence. |
-| **Per edge answer / when stuck** | Re-check the answer still fits the traced loop; step back (problem, route, evidence, alternative) if unclear, then resume. |
+For each neighbor, in the words the user knows it by (file and symbol detail is for `loop-plan`):
 
-**Verify before you state.** Name loops and behaviors only after reading enough to be confident; when unsure, say `Uncertain — only read X so far` or `Not found in repo` and explore more or ask the user to confirm. This is a self-check; before sizing, a fresh read-only subagent re-checks the brief's claims ([`claim-check.md`](claim-check.md)).
+1. **Name:** auth, notifications, import, …
+2. **Loop:** trigger → path → outcome, traced end to end (UI → hook or service → API or edge → database), or `Not found` / `Uncertain`.
+3. **Hook point:** where this work rides, if it rides. Provisional until that neighbor's edge decisions are settled; `TBD` when no loop exists.
+4. **Fork cost:** one line on what a new path would duplicate, or `N/A`.
 
-For each neighbor, surface a **hook map** in plain language (user-visible names — save file/symbol detail for `loop-plan`) before the boundary question:
+**Verify before you state.** Name a loop or behavior only after reading enough to be confident; otherwise write `Uncertain — only read X so far` or `Not found in repo`. This is a self-check; before sizing, a fresh subagent re-checks the brief's claims ([`claim-check.md`](claim-check.md)).
 
-1. **Name** — what the user knows it as (auth, notifications, import…).
-2. **Loop** — trigger → path → outcome, or `Not found` / `Uncertain`.
-3. **Hook point** — where this rides, if it rides — mark **provisional** until that neighbor's edge decisions are agreed; use `TBD` when no loop exists.
-4. **Fork cost** — one line on what a new path would duplicate, or `N/A`.
+## Ride vs new
 
-Use exploration to make boundary questions **evidence-based**. Keep mechanism choices with the agent; ask the user about scope, behavior, and edges. File-level paths, migrations, and API contracts belong in [`loop-plan`](../../loop-plan/SKILL.md) — grill still learns what exists so alignment isn't abstract.
+For each neighbor, decide whether the work **rides** the existing loop (same flow and data path, extended) or forks a **new** one.
 
-Run [`spec-load-context`](../../spec-load-context/SKILL.md) once at step 4 if the repo is unfamiliar, then trace each neighbor — a single context pass supplements, not replaces, per-neighbor grounding.
+**Standard technique first** (foundations D1). Before riding a precedent (existing code, a twin of another feature, a mock or experiment, an earlier lap or brief), name the standard technique for the new requirement and compare the precedent's mechanism against that, not the precedent against itself. A mock or existing feature is evidence of a look or a need, not a choice of mechanism. This challenge covers mechanism only: a look or behavior the owner approved (a demo, screen or mockup) is the target, not a precedent to challenge, and changing it is a scope fork ([`ready-check.md`](ready-check.md) check 6). A precedent whose mechanism is the wrong tool for the requirement is a reason to fork; when the precedent itself should change, say so and add a `Foundation:` task ([`loop-plan/references/debt-signals.md`](../../loop-plan/references/debt-signals.md)).
 
-## Interrogation priority (edges before interior)
+Once that check passes, the **burden of proof is on the new path**: state a repo-grounded reason the existing one can't absorb the work (a divergent concept, incompatible constraints, unacceptable coupling). When no loop exists, a new path is justified; log it with what it must not duplicate later.
 
-Resolve in this order; a branch may open another. Treat integration hooks as **edge work** in step 4 — surface where new work attaches while mapping neighbors, before interior questions.
+Riding or forking is a scope question (it changes consistency, divergence risk and coupling), so it goes to the owner when it is a true tie (`agent-behavior` § When to ask); otherwise log the clear winner. File and mechanism choices stay with the agent.
 
-1. **Problem + success** — one sentence each.
-2. **Perimeter (in scope)** — smallest set of capabilities that counts as this feature.
-3. **Non-goals (out of scope)** — will NOT do / NOT touch (see below).
-4. **Neighbor + hook map** — per neighbor: name, traced loop (or not found), provisional hook point, then **ride vs new**.
-5. **Generality** — instance vs feature vs rewirable. SSOT [`loop-plan/references/fork-checklist.md`](../../loop-plan/references/fork-checklist.md) § Generality. If the topic is not in `DECISIONS.md`, treat it as an edge: one known consumer → log clear-winner (do not ask); ask only on a real tie (two consumers, or owner wants a platform “just in case”).
-6. **Edge decisions** — one question per boundary: handoff, ownership, atomicity, precedence vs observed behavior.
-7. **Interior** — only where an edge choice already constrains it.
+## Non-goals
 
-### Ride vs new (default-greenfield check)
+Often the most valuable part of the brief. Two lists, each item marked **deferred** (not now) or **excluded** (not ever):
 
-For each neighbor, trace the existing loop (or confirm absence), then ask whether this feature **rides** it (same flow/data path, extended) or forks a **parallel/new** one.
+- **Will NOT do:** capabilities a reasonable person might assume are included.
+- **Will NOT touch:** existing behavior that stays unchanged, grounded in what you verified.
 
-**Standard technique first** (foundations D1). Before riding a precedent (existing code, a twin of another feature, a mock or experiment, an earlier lap or brief), name the standard technique for the new requirement and compare the precedent's mechanism against that, not the precedent against itself. A mock or existing feature is evidence of a look or a need, not a choice of mechanism. A precedent whose mechanism is the wrong tool for the requirement is a reason to fork; when the precedent itself should change, say so and add a `Foundation:` task ([`loop-plan/references/debt-signals.md`](../../loop-plan/references/debt-signals.md)).
-
-Once that check passes, the **burden of proof is on greenfield** — state a repo-grounded reason the existing path can't absorb the work (divergent concept, incompatible constraints, unacceptable coupling) before proposing a fork. When no loop exists, greenfield is justified — log it and capture what the new path must not duplicate later.
-
-This is a **scope/boundary** question for the user (riding vs forking changes consistency, divergence risk, coupling). Keep file/mechanism choices with the agent; look at the repo first so the question is concrete. Ask only when it is a true tie (`agent-behavior` § When to ask); otherwise log the clear winner.
-
-## Non-goals are first-class
-
-Name what the feature will **NOT** do and **NOT** touch — often the highest-value part of the brief. Push on two lists, grounding **will NOT touch** in verified behavior when you have it:
-
-- **Will NOT do** — capabilities a reasonable person might assume are included but are deferred or excluded.
-- **Will NOT touch** — existing functionality/behavior that stays unchanged.
-
-Mark each **deferred** ("not now") vs **excluded** ("not ever"). Pair as "In: X. Out: Y." When there genuinely are none, say so and move on.
-
-## Roles
-
-The user owns behavior, product feel, direction, priorities, tradeoffs; the agent translates that into code and ties the conversation to what already exists.
-
-Ask about product direction, scope, and boundaries only when the stop list in `agent-behavior` § When to ask applies — ride-vs-new is such a boundary (see above). Reserve file/function/layer/mechanism choices for the agent unless they change product direction or scope.
-
-Share findings plainly ("the app already does X via Y") or uncertainty ("no notifications pipeline found") so boundary questions are informed.
+When there are none, say so.

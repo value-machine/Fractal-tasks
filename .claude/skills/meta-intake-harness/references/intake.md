@@ -1,6 +1,6 @@
 # Intake — inventory, classify, report, apply
 
-Read by [`meta-intake-harness`](../SKILL.md) § Steps. Ported from `update-harness` (v0.42.0).
+Read by [`meta-intake-harness`](../SKILL.md) § Steps.
 
 
 ## Purpose
@@ -48,7 +48,7 @@ Required fields per row (harness-skills D16): `origin | source | license | summa
 ### 5. Apply (confirmed only)
 
 - Prefer **housing in existing files** over new paths.
-- Protected files (`.cursor/**`, `projectStructure.config.cjs`, `.gitignore`) → STOP unless harness-skills D18 scope or explicit per-path OK.
+- Protected files (the list in `.claude/rules/agent-behavior.md` § Protected Files) → STOP and ask per that section. An earlier job's consent (such as harness-skills D18) never carries over.
 - Clear inbox after successful apply.
 
 ### 6. Handoff

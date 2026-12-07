@@ -1,6 +1,6 @@
 # Context cost — load tiers, instruction test, ledger
 
-Read by [`meta-audit-harness`](../SKILL.md) for the context-cost lens. Ported from `tighten-harness` (v0.42.0).
+Read by [`meta-audit-harness`](../SKILL.md) for the context-cost lens.
 
 
 The goal is a harness that costs fewer tokens **and** produces the same behavior. Shorter is only
@@ -102,15 +102,5 @@ Every removed or moved instruction gets a row. If it doesn't have a row, it wasn
 Keep the report about the harness, not this procedure — the user wants to see what changed and
 why it's safe, not a restatement of the method.
 
-## Boundaries
-
-| Not the context-cost lens | Use instead |
-|-----------------------|-------------|
-| Conflicts, overlap, or SSOT drift across the whole harness | The coherence lens ([`coherence-audit.md`](coherence-audit.md)) |
-| Score or rewrite one rule/command file against the quality rubric | [`meta-grade-rule`](../../meta-grade-rule/SKILL.md) |
-| Intake external content from `.agents/harness-inbox/` | [`meta-intake-harness`](../../meta-intake-harness/SKILL.md) |
-| Turn a session mistake into a new or sharper rule | [`meta-learn-lessons`](../../meta-learn-lessons/SKILL.md) |
-| Author one new skill | [`meta-write-skill`](../../meta-write-skill/SKILL.md) |
-
-If tightening surfaces a contradiction between files, record it under Flagged and hand off to
-the coherence lens rather than resolving it here.
+If tightening surfaces a contradiction between files, record it under Flagged and hand it to
+the coherence lens ([`coherence-audit.md`](coherence-audit.md)) rather than resolving it here.

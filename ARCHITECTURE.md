@@ -190,16 +190,7 @@ This project uses three complementary tools for code quality and formatting: **G
 
 ### Complexity Management
 
-The project enforces complexity thresholds to maintain code maintainability:
-
-- **Cyclomatic Complexity**: ≤ 10 per function (ESLint `complexity`)
-- **Cognitive Complexity**: ≤ 15 per function (`sonarjs/cognitive-complexity`)
-- **Nesting Depth**: ≤ 4 levels (ESLint `max-depth`)
-- **Function Length**: ≤ 100 lines (ESLint `max-lines-per-function`; see `eslint.config.js`)
-- **Statements**: ≤ 15 per function (ESLint `max-statements`)
-- **Parameters**: ≤ 3 per function (ESLint `max-params`; use an options object when more are needed)
-
-Exact thresholds live in `eslint.config.js` and `.claude/rules/code-style.md` if this list drifts.
+The project enforces complexity thresholds (cyclomatic, cognitive, nesting depth, function length, statements, parameters) with ESLint. The numbers and how to reduce complexity: `.claude/rules/app-code.md` § Complexity (SSOT `eslint.config.js`).
 
 **Refactoring Patterns Used:**
 - **Extract Method/Function**: Break long functions into smaller, focused functions

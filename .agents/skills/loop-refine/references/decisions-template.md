@@ -4,7 +4,7 @@ Scratch ledger for one lap, on the lap's branch. Before merge, `loop-build` fold
 
 Path: `documentation/jobs/temp_job_<name>/DECISIONS.md`
 
-Create this file only when the first product decision is logged (asked tie **or** clear-winner log). Do **not** create an empty stub.
+Create this file only when the first product decision is logged (asked tie **or** clear-winner log), or at size XS, where it opens with the `brief` row (§ XS brief row). Do **not** create an empty stub.
 
 ```markdown
 # Decisions — <job name>
@@ -29,9 +29,26 @@ Updated: <ISO date>
 - <ISO datetime> — D1 closed via <loop-refine|loop-plan|loop-build> (<asked|clear-winner|agent-pick>)
 ```
 
+### XS brief row
+
+At size XS the lap has no `BRIEF.md`; the brief is the first Closed row (xs-fast-lane D1). Product choices follow as their own rows.
+
+```markdown
+| D1 | brief | closed | Building: <in scope>. Not: <top non-goal>. Size: XS. | loop-refine | Success check: <one falsifiable sentence> · Owner test: <app: what to try | none: why> · Edge: <feature area> — <ride / new> |
+```
+
+`loop-plan` appends the XS plan under the tables, as `BRIEF.md` § Plan holds it at S (xs-fast-lane D2):
+
+```markdown
+## Plan
+
+Acceptance test: <path or manual script>
+1. <step> — gate: <tooling gate list items>
+```
+
 ### Field rules
 
-- **id** — stable `D1`, `D2`, … never reuse. Outside the lap, cite with the lap slug: `(<slug> D3)`; `loop-ship` copies the closed rows to `documentation/DOC_DECISION_LOG.md`.
+- **id** — stable `D1`, `D2`, … never reuse. Outside the lap, cite it as [`DOC_DECISION_LOG.md`](../../../../documentation/DOC_DECISION_LOG.md) says (job key + id); `loop-ship` copies the closed rows there.
 - **status** — `open` | `closed`.
 - **source** — which loop skill wrote the row (`loop-refine` | `loop-plan` | `loop-build`). With the away switch on (`agent-behavior` § When to ask), ties close as `agent-pick`; stop-list items park the lap as an Open row until the owner answers.
 - **Anti-dup** — before asking, scan **Closed** + **Open**; skip any topic already decided or currently open awaiting answer.

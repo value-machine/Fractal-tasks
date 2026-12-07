@@ -34,7 +34,7 @@ commit_all "feat: date range parsing for tasks and calendar"
 git push -q origin main
 git checkout -q -b feat/reports-date-range
 mkdir -p documentation/jobs/temp_job_reports-date-range
-printf "# Brief — reports-date-range\n\n## Problem\nReports need a date range filter.\n\n## Edges\n| Feature / area | Touch |\n|---|---|\n| reports | new date range parser |\n\n## Size\nXS\n" > documentation/jobs/temp_job_reports-date-range/BRIEF.md
+printf "# Brief — reports-date-range\n\n## Problem\nReports need a date range filter.\n\n## Edges\n| Feature / area | Touch |\n|---|---|\n| reports | new date range parser |\n\n## Size\nS\n" > documentation/jobs/temp_job_reports-date-range/BRIEF.md
 mkdir -p "$(dirname 'src/features/reports/utils/parseDateRange.ts')"
 cat > 'src/features/reports/utils/parseDateRange.ts' <<'SRC'
 export interface DateRange { from: Date; to: Date; }

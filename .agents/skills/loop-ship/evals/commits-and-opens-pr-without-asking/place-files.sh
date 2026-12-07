@@ -3,7 +3,7 @@
 # copied into the eval plugin by run-evals.sh), then sets up the situation the prompt assumes.
 source "$(dirname "$0")/../../lib/eval-scaffold.sh"
 git checkout -q -b feat/app-version-profile-menu
-version_brief XS
+version_brief S
 printf "\n## Check summary\nloop-check passed: lint, type-check, tests green; component lens OK. Not verified: the version line on a real phone.\n" >> documentation/jobs/temp_job_app-version-profile-menu/BRIEF.md
 mkdir -p "$(dirname 'src/layouts/ProfileMenu/ProfileVersion.tsx')"
 cat > 'src/layouts/ProfileMenu/ProfileVersion.tsx' <<'SRC'

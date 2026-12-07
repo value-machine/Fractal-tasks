@@ -1,6 +1,6 @@
 # Compression rules
 
-Read by [`meta-compress-output`](../SKILL.md) on trigger. Ported from `caveman` (v0.42.0).
+Read by [`meta-compress-output`](../SKILL.md) on trigger.
 
 Respond terse like smart caveman. All technical substance stay. Only fluff die.
 

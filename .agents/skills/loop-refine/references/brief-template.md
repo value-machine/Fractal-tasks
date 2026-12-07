@@ -1,6 +1,6 @@
 # `BRIEF.md` template
 
-Path: `documentation/jobs/temp_job_<slug>/BRIEF.md` (on the lap's branch). Written by `loop-refine` and read by every later stage. The owner does not read it (skill-loop D19), so write it for an agent: dense, concrete, no pedagogy.
+Path: `documentation/jobs/temp_job_<slug>/BRIEF.md` (on the lap's branch). Written by `loop-refine` and read by every later stage. Not written at size XS: the brief is the `brief` row in `DECISIONS.md` ([`decisions-template.md`](decisions-template.md) § XS brief row). The owner does not read it (skill-loop D19), so write it for an agent: dense, concrete, no pedagogy.
 
 ```markdown
 # Brief — <task title>
@@ -9,6 +9,7 @@ Task: <app-tasks.json title> · Lap: temp_job_<slug> · Harness: v<package.json 
 
 ## Problem
 <one sentence: who has what problem>
+[Only for a problem or an outside signal (intake-check.md); delete this line for a decided change] Evidence / Workaround: <outside signal: how many, how often, source · what they do today · `unknown` where the sources don't say>
 
 ## Success check
 <one falsifiable sentence; loop-plan turns it into the first failing test>
@@ -36,7 +37,7 @@ Overrun rule (skill-loop D51): a diff that touches a feature area **not** in thi
 
 ## Size
 <XS | S | M> — <edges touched + cleanup a clean implementation needs>.
-Cut into laps: <none | follow-up task titles added to the backlog>
+Cut into laps: <none | outcome <id>: follow-up task titles added to the backlog ([`outcome-slices.md`](outcome-slices.md))>
 
 ## Requirements
 <only when size M and the work spans roles or journeys: stories, acceptance, transition table — references/requirements.md>

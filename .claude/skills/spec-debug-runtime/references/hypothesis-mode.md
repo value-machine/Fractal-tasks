@@ -1,7 +1,6 @@
 # Hypothesis mode (pre-registered experiments)
 
-Read by [`spec-debug-runtime`](../SKILL.md) when a naive fix already failed or the owner asks for hypothesis mode. Ported from `hypothesis` (v0.42.0).
-
+Read by [`spec-debug-runtime`](../SKILL.md) when a naive fix already failed or the owner asks for hypothesis mode. The first pass is [`scientific-method.md`](scientific-method.md).
 
 The aim is not to fix the bug this turn. The aim is to shrink the set of possible causes every turn, so the bug has nowhere left to hide. A fix that lands is a bonus. A fix that fails is data — but only if you said in advance what its failure would mean.
 
@@ -42,44 +41,8 @@ RULED OUT: <causes eliminated so far>
 STILL OPEN: <causes still in play>
 ```
 
-If STILL OPEN isn't shrinking, your hypotheses are too shallow — you're patching symptoms. Go deeper.
-
-## Worked example
-
-Bug: API returns stale user data after an update.
-
-Iteration 1:
-```
-HYPOTHESIS: Read path hits cache, never invalidated on write.
-ROOT-LEVEL CHECK: Root. If write doesn't bust cache, every read is stale regardless of DB state.
-FIX: Invalidate user cache key inside the update handler.
-IF PROVED: Cause is in cache invalidation. DB writes were fine all along.
-IF DISPROVED: Cache invalidation is NOT the cause — eliminates the whole cache-write region. Means either the write never reaches DB, or reads bypass the path I patched. NEXT: assert the DB row actually changes post-write (query DB directly).
-```
-
-Fix fails. Data still stale.
-
-Iteration 2:
-```
-RULED OUT: Cache invalidation on write.
-STILL OPEN: Write never persists to DB; read path reads from elsewhere.
-HYPOTHESIS: Update handler swallows the write — transaction never commits.
-ROOT-LEVEL CHECK: Root. No commit = no persisted change = stale read by definition.
-FIX: Log/inspect transaction commit; add explicit commit if missing.
-IF PROVED: Cause is the uncommitted transaction. Cache was a red herring.
-IF DISPROVED: Write DOES persist — eliminates the entire write-side. Forces cause onto the read side: wrong replica, wrong key, second cache layer. NEXT: query the DB row directly, confirm new value, then trace which source the read actually returns.
-```
-
-Each failure cuts the space roughly in half. That's the point.
+If STILL OPEN isn't shrinking, your hypotheses are too shallow — you're patching symptoms. Go deeper. Each failure should cut the space roughly in half.
 
 ## When NOT to over-apply
 
 For a one-line obvious typo or a clear stack trace pointing at a single line, just fix it — don't ceremony it up. This skill earns its keep when the cause is genuinely unclear or naive fixes have already failed.
-
-## Boundaries
-
-| Not hypothesis mode | Use instead |
-|------------------|-------------|
-| Default runtime incident (first pass) | [`scientific-method.md`](scientific-method.md) |
-| Obvious one-line fix | Fix directly |
-| Persist reusable bug class | [`patterns.md`](patterns.md) via `loop-ship` or `meta-learn-lessons` |

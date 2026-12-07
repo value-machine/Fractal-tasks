@@ -12,7 +12,7 @@ description: >-
 
 # spec-optimize-performance
 
-When this skill is done, the hot path has a fix at the cheapest level that solves it — often deleting or replacing rather than polishing. The trade-off is recorded, and nothing is extracted speculatively. The owner is asked only when the fix hits the stop list (paid usage, a data change, a new dependency).
+When this skill is done, the hot path has a fix at the cheapest level that solves it — often deleting or replacing rather than polishing. The trade-off is recorded, and nothing is extracted speculatively.
 
 ## Edges
 
@@ -27,11 +27,11 @@ When this skill is done, the hot path has a fix at the cheapest level that solve
 
 ## Steps
 
-1. **Measure or estimate** the cost (rows, round-trips, render work, bundle size). Browser-measured symptoms go to `web-perf` first.
-2. **Analyze all four levels**, highest first ([`references/optimization-levels.md`](references/optimization-levels.md) § Phase 1): does it need to exist → a different approach → efficiency → complexity.
-3. **Pick the cheapest level that solves it**, preferring the reductive option (`debugging` rule § Reductive Strategy). Extracts follow `code-style` § Naming only, with no speculative ones.
-4. **Apply stack-native fixes** from [`references/react-perf-vite.md`](references/react-perf-vite.md) (lazy routes, TanStack dedup, re-render rules), citing the rule file.
-5. **Verify:** tests per action type (§ Testing Requirements), architecture compliance (§ Phase 5), and the measurement again.
+1. **Measure:** browser-measured symptoms go to `web-perf` first.
+2. **Analyze all four levels**, highest first ([`references/optimization-levels.md`](references/optimization-levels.md) § The four levels): does it need to exist → a different approach → efficiency → complexity.
+3. **Pick the cheapest level that solves it**, preferring the reductive option (`debugging` rule § Reductive Strategy). Extracts pass the reference's § Rule of Three and § Proportionality gate, with no speculative ones. The choice is the agent's; no option menu goes to the owner.
+4. **Apply stack-native fixes** from [`references/react-perf-vite.md`](references/react-perf-vite.md), citing the rule file.
+5. **Verify** per the reference's § Before and after a change: tests that pin the behavior, the tooling checks, and the measurement again.
 
 ## Examples
 
@@ -50,4 +50,5 @@ Optimize: <hot path> · cost <estimate> · level <design|approach|efficiency|com
 | Case | Use |
 |---|---|
 | A defect, not slowness | [`spec-debug-runtime`](../spec-debug-runtime/SKILL.md) |
-| Duplication across features | [`loop-plan/references/deepen-modules.md`](../loop-plan/references/deepen-modules.md) |
+| Duplication across features, or code in the wrong feature | [`loop-plan/references/deepen-modules.md`](../loop-plan/references/deepen-modules.md) |
+| Whether a flow or feature should exist at all | [`spec-simplify-flow`](../spec-simplify-flow/SKILL.md) |

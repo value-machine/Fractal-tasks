@@ -30,7 +30,7 @@ When this skill is done, the agent knows how the repo is laid out, which rules a
 2. Read the governance: `AGENTS.md` catalog, `documentation/DOC_RULES_INDEX.md`, the always-on rules, and the enforcement scripts (`pnpm validate:*`, `arch:check`).
 3. Note the boundaries: layer direction, stack ports (`stack-port-*`), feature budgets, the protected files.
 4. Read the active state: git mode, current branch, open laps (lap folders, lap branches, open PRs and CI), backlog top, and vision status (`DRAFT` / `ACTIVE`).
-5. Report per [`references/context-checklist.md`](references/context-checklist.md) § Output report, keeping only what the caller needs.
+5. Report per [`references/context-checklist.md`](references/context-checklist.md) § Output report, keeping only what the caller needs. What to read for steps 1–4: the same file § What to read.
 
 ## Examples
 

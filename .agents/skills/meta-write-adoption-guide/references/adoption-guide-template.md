@@ -1,3 +1,21 @@
+# Adoption guide template
+
+Used by [`meta-write-adoption-guide`](../SKILL.md) § Steps 2–3. Everything below the line "Template starts here" is the guide; this top part is for the writer.
+
+## Rules for the writer
+
+- **Reader:** an agent or person implementing the idea in **another** repository. This repo is one illustrative instance, not a tree to clone.
+- **File:** `documentation/handoffs/<SLUG>_ADOPTION_GUIDE.md`, slug in UPPER_SNAKE (`mobile-local-dev` → `MOBILE_LOCAL_DEV_ADOPTION_GUIDE.md`). Worked example: [`MOBILE_LOCAL_DEV_ADOPTION_GUIDE.md`](../../../../documentation/handoffs/MOBILE_LOCAL_DEV_ADOPTION_GUIDE.md).
+- **One home-repo name.** `plate-harness` appears once, in the purpose block. Below it, write *home repository*, *target repository*, *your repo*. Before finishing, search the body for the name: zero matches.
+- **§3 and §5 are illustrative.** Keep their blockquotes and titles as written; paths and URLs there are examples, never specs. §4 and §9 carry no home-repo path.
+- **Link the SSOT; don't copy it.** The procedure stays in the skill, rule or `DOC_*` it lives in.
+- **Leave out:** git status, commit messages, what was deleted locally, "suggested skills for next session". An adoption guide is not a session handoff, and not a contract between two apps that share an API (that is a `HANDOFF_*` to one consumer). When only this repo needs the change, edit the skill or rule and write no guide.
+- **Layer words** for §2 and §7: [`layer-mapping.md`](layer-mapping.md).
+
+---
+
+Template starts here.
+
 # <Topic title> — cross-repo adoption guide
 
 > **Reference implementation (<SOURCE_REPO_DISPLAY_NAME>):** Explain **why** the home repository introduced <capability>, **what** to add in **your** repository, and **how** to wire it. Paths and URLs in §3 are **illustrative** — adapt everything to your stack.  

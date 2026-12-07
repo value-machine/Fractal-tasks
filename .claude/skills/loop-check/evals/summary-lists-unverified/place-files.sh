@@ -3,7 +3,7 @@
 # copied into the eval plugin by run-evals.sh), then sets up the situation the prompt assumes.
 source "$(dirname "$0")/../../lib/eval-scaffold.sh"
 git checkout -q -b feat/app-version-profile-menu
-version_brief XS
+version_brief S
 mkdir -p "$(dirname 'src/layouts/ProfileMenu/ProfileVersion.tsx')"
 cat > 'src/layouts/ProfileMenu/ProfileVersion.tsx' <<'SRC'
 import { version } from "../../../package.json";

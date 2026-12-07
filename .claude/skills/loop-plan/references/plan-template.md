@@ -1,6 +1,6 @@
 # `DEVELOPMENT_PLAN.md` template
 
-Used by [`loop-plan`](../SKILL.md) at size **M**. XS / S plans live in `BRIEF.md` § Plan instead (same fields, shorter). Output path:
+Used by [`loop-plan`](../SKILL.md) at size **M**. S plans live in `BRIEF.md` § Plan instead, XS plans in `DECISIONS.md` § Plan (same fields, shorter; [`loop-refine`](../../loop-refine/SKILL.md) § XS lane). Output path:
 
 `documentation/jobs/temp_job_<name>/DEVELOPMENT_PLAN.md`
 
@@ -77,8 +77,6 @@ Impl-time only (`loop-build` fills). Product/scope forks → sibling `DECISIONS.
 |---|-------|--------|------------|
 ```
 
-See [`complexity-rubric.md`](complexity-rubric.md) for Complexity levels.
-
 ## Per phase
 
 Phases are in logical order and split into workable chunks. **Each phase has a gate.**
@@ -97,12 +95,3 @@ Optional sections when relevant: Source / context, User stories (from `BRIEF.md`
 - **Edge Functions:** invoke locally or deployed and verify the response (`.claude/rules/cloud-functions.md`).
 - **Database:** migration applied to a test or staging DB; schema verified; RLS tested with representative roles.
 - **Repo quality:** lint, type-check and the tests the change touches pass at each phase boundary; the acceptance test passes at the last one.
-
-## Example phase overview
-
-```markdown
-| Phase | Goal | Gate | Status |
-|-------|------|------|--------|
-| 1 | Extract shared filter hook | tests for useTaskFilters pass | Pending |
-| 2 | Add CSV export | acceptance test passes | Pending |
-```

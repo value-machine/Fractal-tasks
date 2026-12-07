@@ -8,7 +8,6 @@ The one structure every new skill follows. [`scripts/validate-skills.cjs`](../..
 .agents/skills/<name>/
 ├── SKILL.md               # this template; body ≤ ~250 lines
 ├── references/
-│   ├── PORT_MAP.md        # required while the catalog row lists v0.42.0 sources (port-map-format.md)
 │   └── <topic>.md         # loaded on demand; one level deep (references never link to references)
 ├── scripts/               # deterministic, repeated work: validation, formatting, parsing
 └── evals/                 # required for loop-* skills
@@ -18,7 +17,7 @@ The one structure every new skill follows. [`scripts/validate-skills.cjs`](../..
         └── graders/01-<few-words>.md
 ```
 
-`evals/` follows the `claude plugin eval` layout, so the same cases run from the CLI. During the port, the baseline for each case is the v0.42.0 skill(s) the new skill replaces (skill-loop D59).
+`evals/` follows the `claude plugin eval` layout, so the same cases run from the CLI. The baseline for a case is the skill's previous version (`scripts/run-evals.sh <ref>` runs the cases against any git ref).
 
 ## `SKILL.md`
 
@@ -80,5 +79,5 @@ Output: <what the skill produces>
 - **Keep terms consistent** across the skill and its references.
 - **Keep it lean.** Body ≤ ~250 lines. Move detail to `references/`, say in the step when to read each file, and give references over 300 lines a table of contents.
 - **Bundle repeated work.** If every run writes the same helper, put it in `scripts/`.
-- **No relative time words** ("today", "current") for harness state. Cite the harness version or a commit (skill-loop D28).
+- **No relative time words** for harness state: `.claude/rules/file-placement.md` § Documentation placement (skill-loop D28).
 - **Specialists** (`spec-*`) need at least two loop callers. A single-caller helper is a reference inside its caller (skill-loop D53).

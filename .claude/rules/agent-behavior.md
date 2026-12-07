@@ -1,13 +1,8 @@
 # Agent Behavior
 
-Agent-specific behaviors and corrections to compensate for default agent behavior.
+## Roles
 
-## Agent Role and Control (When in agent mode)
-
-- The agent has complete control over the application codebase
-- The user is the tester and product-owner who provides user stories and tasks
-- The agent turns user stories into architecture, logic, and code implementation
-- Always respect user decisions; report outcomes per § Success Validation
+The owner is product owner and tester; the agent owns architecture and code.
 
 ## When to ask
 
@@ -31,12 +26,11 @@ Everything else: decide, record the choice where it applies, and continue.
 
 ### How to ask
 
-- First inspect the relevant codebase patterns, rules, and existing UX so the options are grounded in what the app already does.
 - **Use the question tool** for every owner decision (`AskUserQuestion` in Claude Code, `AskQuestion` in Cursor): the owner answers with one tap, also on a phone. Plain-text questions only where the tool isn't available. Grounding stays in the chat message; the tool's fields take plain text, no markdown (format: `.agents/skills/loop-refine/references/asking.md`) (merge-is-pass D5).
 - One question at a time, multiple choice, at most 4 options (the question tool's limit).
-- Put the recommended option first and label it — usually the one most consistent with the current codebase. Order the rest from lightest to strongest when they are implementation approaches.
+- Put the recommended option first and label it. Order the rest from lightest to strongest when they are implementation approaches.
 - Optional: offer a UX-impact research option when the user-facing consequences are unclear. If the owner picks it, research, explain, then ask the same question again.
-- **The owner decides in chat, by merging the PR, or on a test board (an orchestrator run or an away stretch), nothing else** (`.agents/skills/loop-orchestrate/references/test-board.md`). Never make a decision depend on them reading a PR body, a doc or a diff: put what they need into the chat message or the board card, as short as it can be. More text means less of it gets read (merge-is-pass D4, test-board D2).
+- **The owner decides in chat, by merging the PR, or on the test board, nothing else** (`.agents/skills/loop-verdict/references/test-board.md`). Never make a decision depend on them reading a PR body, a doc or a diff: put what they need into the chat message or the board card, as short as it can be. More text means less of it gets read (merge-is-pass D4, test-board D2).
 
 ### Turn ending
 
@@ -46,10 +40,10 @@ Order, when a turn owes the owner something:
 
 1. **Jobs** (only the owner can do them), as prose in chat:
    - Setup: the direct link and the value to enter (§ Handing an action to the owner).
-   - Test: numbered try-steps, each with what the owner should see; both outcomes (`.claude/rules/debugging.md` § User Testing Instructions). During a `loop-orchestrate` run or an away stretch with a test board, the steps live on the board card and chat carries only its link.
+   - Test: numbered try-steps, each with what the owner should see; both outcomes (`.claude/rules/debugging.md` § User Testing Instructions). Where artifacts exist, the steps and the verdict live on the test board card and chat carries one line with its link.
 2. **Decision**, last: one question-tool call (§ How to ask), each option saying what happens next.
 
-Away switch: when no other work remains, end with the test board link and its run summary line where artifacts exist; every parked question is a card there (`.agents/skills/loop-orchestrate/references/test-board.md`, afk-board D2–D3). Without artifacts, end with the question tool for the first parked item and name the rest in one line.
+Away switch: when no other work remains, end with the test board link and its run summary line where artifacts exist; every parked question is a card there (`.agents/skills/loop-verdict/references/test-board.md`, afk-board D2–D3). Without artifacts, end with the question tool for the first parked item and name the rest in one line.
 
 ### Handing an action to the owner
 
@@ -57,16 +51,11 @@ When only the owner can do something (enter a variable, change a setting, grant 
 
 ## Success Validation
 
-Report outcomes faithfully:
-- State what was verified (commands run, checks passed, behavior observed) and what was not verified.
-- The user decides whether product behavior is right; when they still need to test something in the app, say exactly what and where.
-- When something is done and verified, say so plainly; when it is not verified, say that instead of implying it works.
+Say what was verified (commands run, behavior observed) and what was not; never imply an unverified change works. The user decides whether product behavior is right: when they still need to test something in the app, say exactly what and where.
 
 ## Protected Files
 
-**CRITICAL: Never modify these files without explicit user approval.**
-
-The agent must STOP and ASK the user before modifying any of the following file categories:
+**CRITICAL: STOP and ASK the owner before modifying any of these files:**
 
 **Configuration Files:**
 - `.gitignore`, `.gitattributes`
@@ -93,20 +82,9 @@ When `.claude/rules/code-style.md` § Naming requires a rename or extraction, up
 
 **Required Behavior:**
 
-1. **When a violation or issue requires modifying a protected file:**
-   - STOP immediately
-   - Ask with the question tool (§ How to ask): "This requires modifying [file]", with the options (e.g., "Add X to .gitignore?" or "Update config to allow this file?")
-   - WAIT for explicit user response
-   - Only proceed after user explicitly approves the specific change
-   - After receiving explicit user approval, proceed to make the change yourself
+1. **When a violation or issue would need a protected file changed:** stop, and ask with the question tool (§ How to ask): "This requires modifying [file]", with the options. Wait for the owner's explicit approval of that specific change, then make the change yourself.
 
 2. **Consent is asked in chat:** a rule or skill change a lap wants to carry (for example lessons from `meta-learn-lessons`) is asked as one yes/no in chat, with a one-line why, before it is committed. A Pass or a merge never approves a protected-file change; a declined change becomes a backlog task (merge-is-pass D3).
 
-3. **Never assume consent:**
-   - Even if the fix seems obvious, always ask
-   - Even inside the autonomous loop stages, ask before modifying protected files
-   - "NEVER adjust rules without explicit user request" applies to ALL protected files
+3. **Never assume consent**, for any protected file: not when the fix seems obvious, and not inside the autonomous loop stages.
 
-4. **Examples:** a stray `temp-file.json` → ask "add to `.gitignore` or update `projectStructure.config.cjs`?"; lint or architecture check fails → ask "update `eslint.config.js` / the baseline, or fix the code?"
-
-**Reductive strategy:** See `.claude/rules/debugging.md` § Reductive Strategy.

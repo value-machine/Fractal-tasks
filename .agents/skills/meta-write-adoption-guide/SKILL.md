@@ -19,17 +19,16 @@ When this skill is done, another repo's agent can install the same idea in its o
 |---|---|
 | In | The SSOT here (skill, rule, `DOC_*`, script), why it exists, what was wired, one teaching example, the rename map for harness changes |
 | Out | `documentation/handoffs/<SLUG>_ADOPTION_GUIDE.md`; one line in `documentation/DOC_AGENT_WORKFLOW_LAYERS.md` § Related |
-| Calls | always → [`references/procedure.md`](references/procedure.md) · draft → [`references/adoption-guide-template.md`](references/adoption-guide-template.md) + [`references/voice-and-naming.md`](references/voice-and-naming.md) · map layers → [`references/layer-mapping.md`](references/layer-mapping.md) |
+| Calls | always → [`references/adoption-guide-template.md`](references/adoption-guide-template.md) (the writer's rules and the skeleton) · to map layers → [`references/layer-mapping.md`](references/layer-mapping.md) |
 | Called by | [`meta-write-skill`](../meta-write-skill/SKILL.md) (rename or new skill forks must port), [`meta-audit-harness`](../meta-audit-harness/SKILL.md) (landed harness change) · owner |
 | Next | Back to the caller |
 | Owner stops | None; stop and report when the SSOT does not exist yet |
 
 ## Steps
 
-1. **Confirm inputs** from the repo (never invent paths): slug, SSOT, why, what was wired, one example, audience. No SSOT yet → stop and say what must exist first.
+1. **Confirm inputs** from the repo: slug, SSOT, why, what was wired, one example, audience. No SSOT yet → stop and say what must exist first. For a harness-change guide, also collect the harness lessons since the last guide: the `Lesson-scope: harness — <file § section>` lines in `documentation/DOC_DECISION_LOG.md` and in lesson commit bodies added since the last commit that touched the guide. They are sources: open the files they name and port the substance, never paste the lines.
 2. **Draft** at `documentation/handoffs/<SLUG>_ADOPTION_GUIDE.md` from the template: purpose block (the home repo named once), what it is / is not, illustrative wiring, portable substance, teaching example, adopt steps, checklist. For a harness change add the old → new name table.
-3. **Check voice:** the home repo name appears only in the purpose block; examples are marked illustrative ([`references/voice-and-naming.md`](references/voice-and-naming.md)).
-4. **Integrate minimally:** one line in the layers doc § Related; run `pnpm validate:docs`.
+3. **Integrate minimally:** one line in the layers doc § Related (and a pointer in `AGENTS.md` only when the capability matters repo-wide); run `pnpm validate:docs`. No other skill has to run for a docs-only guide.
 
 ## Examples
 

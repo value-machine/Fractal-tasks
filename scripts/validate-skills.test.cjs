@@ -44,20 +44,10 @@ describe("validate-skills", () => {
     fs.writeFileSync(file, text);
   }
 
-  /** @param {string[][]} rows @param {string[][]} [retired] */
-  function catalog(rows, retired = []) {
-    const skills = rows.map(([n, s, src]) => `| \`${n}\` | ${s} | ${src || "—"} |`).join("\n");
-    const ret = retired.map(([n, d]) => `| \`${n}\` | ${d} |`).join("\n");
-    write(
-      path.join(REFS, "catalog.md"),
-      `# Catalog\n\n## Skills\n\n| Skill | Status | Replaces (v0.42.0) |\n|---|---|---|\n${skills}\n\n## Retired without a skill\n\n| Source (v0.42.0) | Destination |\n|---|---|\n${ret}\n`,
-    );
-  }
-
-  /** @param {Record<string, string[]>} skills */
-  function baseline(skills) {
-    const parts = Object.entries(skills).map(([n, hs]) => `## \`${n}\`\n\n${hs.map((h) => `- \`${h}\``).join("\n")}\n`);
-    write(path.join(REFS, "baseline-sections.md"), `# Baseline\n\n${parts.join("\n")}`);
+  /** The catalog lives in the router folder, so every fixture carries a built `router` row and skill. @param {string[][]} rows */
+  function catalog(rows) {
+    const skills = [["router", "built"], ...rows].map(([n, s, src]) => `| \`${n}\` | ${s} | ${src || "—"} |`).join("\n");
+    write(path.join(REFS, "catalog.md"), `# Catalog\n\n## Skills\n\n| Skill | Status | Replaces (v0.42.0) |\n|---|---|---|\n${skills}\n`);
   }
 
   /** @param {string} name @param {string} [text] */
@@ -67,63 +57,39 @@ describe("validate-skills", () => {
 
   beforeEach(() => {
     root = fs.mkdtempSync(path.join(os.tmpdir(), "validate-skills-"));
-    skill("router", "---\nname: router\ndescription: old\n---\n# router\n## Old\n");
-    skill("old-skill", "---\nname: old-skill\ndescription: old\n---\n# old\n## Purpose\n## How\n");
-    baseline({ router: ["## Old"], "old-skill": ["## Purpose", "## How"] });
+    skill("router");
   });
 
   afterEach(() => fs.rmSync(root, { recursive: true, force: true }));
 
-  test("legacy-only tree passes", () => {
-    catalog([["router", "planned", "`router`"], ["spec-new", "planned", "`old-skill`"]]);
+  test("should pass when every folder has a built row, whatever its Replaces cell says", () => {
+    catalog([["meta-new", "built", "`old-skill`"]]);
+    skill("meta-new");
     const result = validateSkills(root);
     assert.deepEqual(result.errors, []);
-    assert.equal(result.legacy, 2);
+    assert.equal(result.built, 2);
   });
 
-  test("rejects a folder that is neither baseline nor catalogued", () => {
-    catalog([["router", "planned", "`router`"]], [["old-skill", "deleted"]]);
+  test("should reject a folder when the catalog has no row for it", () => {
+    catalog([["meta-new", "built"]]);
+    skill("meta-new");
     skill("exotic");
     assert.match(validateSkills(root).errors.join("\n"), /exotic: not in catalog/);
   });
 
-  test("rejects a new folder whose row is still planned", () => {
-    catalog([["router", "planned", "`router`"], ["meta-new", "planned", "`old-skill`"]]);
+  test("should reject a folder when its row is still planned", () => {
+    catalog([["meta-new", "planned"]]);
     skill("meta-new");
     assert.match(validateSkills(root).errors.join("\n"), /meta-new: folder exists but catalog status is "planned"/);
   });
 
-  test("rejects a baseline skill the catalog does not account for", () => {
-    catalog([["router", "planned", "`router`"]]);
-    assert.match(validateSkills(root).errors.join("\n"), /old-skill: v0.42.0 skill has no replacement/);
-  });
-
-  test("a well-formed built skill with a complete port map passes", () => {
-    catalog([["router", "planned", "`router`"], ["meta-new", "built", "`old-skill`"]]);
-    skill("meta-new");
-    write(
-      ".agents/skills/meta-new/references/PORT_MAP.md",
-      "| Source | Section | Status | Where |\n|---|---|---|---|\n| `old-skill` | ## Purpose | kept | Purpose |\n| `old-skill` | ## How | dropped | covered by rule X |\n",
-    );
-    assert.deepEqual(validateSkills(root).errors, []);
-  });
-
-  test("port map: missing file, bad status, dropped without reason, uncovered heading", () => {
-    catalog([["router", "planned", "`router`"], ["meta-new", "built", "`old-skill`"]]);
-    skill("meta-new");
-    assert.match(validateSkills(root).errors.join("\n"), /PORT_MAP.md required/);
-    write(
-      ".agents/skills/meta-new/references/PORT_MAP.md",
-      "| Source | Section | Status | Where |\n|---|---|---|---|\n| `old-skill` | ## Purpose | lost | x |\n| `old-skill` | ## Other | dropped |  |\n",
-    );
-    const errors = validateSkills(root).errors.join("\n");
-    assert.match(errors, /has status "lost"/);
-    assert.match(errors, /dropped "## Other" needs a reason/);
-    assert.match(errors, /old-skill: port maps miss 1 heading\(s\): how/);
+  test("should reject a built row when its folder is missing", () => {
+    catalog([["meta-new", "built"]]);
+    assert.match(validateSkills(root).errors.join("\n"), /meta-new: catalog says built, folder missing/);
   });
 
   test("structure: name, description, section order, edges", () => {
-    catalog([["router", "planned", "`router`"], ["meta-new", "built", "—"]], [["old-skill", "deleted"]]);
+    catalog([["meta-new", "built"]]);
     skill("meta-new", skillText("meta-other", { description: "No trigger here.", sections: ["Steps", "Edges", "Examples", "Output", "Not for"] }));
     const errors = validateSkills(root).errors.join("\n");
     assert.match(errors, /frontmatter name "meta-other"/);
@@ -134,7 +100,7 @@ describe("validate-skills", () => {
   });
 
   test("reciprocity between built skills", () => {
-    catalog([["router", "planned", "`router`"], ["meta-a", "built", "—"], ["meta-b", "built", "—"]], [["old-skill", "deleted"]]);
+    catalog([["meta-a", "built"], ["meta-b", "built"]]);
     skill("meta-a", skillText("meta-a", { calls: "if x → [`meta-b`](../meta-b/SKILL.md)" }));
     skill("meta-b");
     assert.match(validateSkills(root).errors.join("\n"), /meta-a calls meta-b, but meta-b § Called by does not list meta-a/);
@@ -143,10 +109,7 @@ describe("validate-skills", () => {
   });
 
   test("specialist threshold and loop evals", () => {
-    catalog(
-      [["router", "planned", "`router`"], ["spec-x", "built", "—"], ["loop-y", "built", "—"]],
-      [["old-skill", "deleted"]],
-    );
+    catalog([["spec-x", "built"], ["loop-y", "built"]]);
     skill("spec-x", skillText("spec-x", { calledBy: "[`loop-y`](../loop-y/SKILL.md)" }));
     skill("loop-y", skillText("loop-y", { calls: "if z → [`spec-x`](../spec-x/SKILL.md)" }));
     const errors = validateSkills(root).errors.join("\n");
