@@ -130,7 +130,23 @@ export interface GoalNodeDetail {
 export interface GoalMyTasks {
   private_goals: GoalNodeSummary[];
   claimed: GoalNodeSummary[];
+  /** Every open step of the goals they own, plus what they claimed. */
+  steps: GoalMyStep[];
 }
+
+/** An open step on the person's own list, with its top goal and what holds it up. */
+export interface GoalMyStep extends GoalNodeSummary {
+  goal_id: string;
+  goal_title: string;
+  goal_visibility: GoalNode["visibility"];
+  claimed_by_me: boolean;
+  /** Waiting on an open task; `waits_for` names the ones the person may see. */
+  blocked: boolean;
+  waits_for: { id: string; title: string }[];
+}
+
+/** Which of their steps a person wants to see. */
+export type GoalMyStepFilter = "all" | "person" | "agent" | "stuck";
 
 /** Filters on what the work takes, for the role views. */
 export interface GoalWorkFilters {
@@ -140,5 +156,8 @@ export interface GoalWorkFilters {
   requirement?: string;
 }
 
-/** A role-view row: a summary with an optional reason it is waiting for that role. */
-export type GoalRoleViewItem = GoalNodeSummary & { why?: string };
+/** A list row: a summary with an optional short reason it is listed and what it waits for. */
+export type GoalRoleViewItem = GoalNodeSummary & {
+  why?: string;
+  waits_for?: { id: string; title: string }[];
+};

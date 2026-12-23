@@ -37,6 +37,11 @@ export const GoalRow = ({ item }: { item: GoalRoleViewItem }) => {
         </h3>
         {subtitle && <p className="mt-0.5 text-sm text-muted-foreground">{subtitle}</p>}
         {needs && <p className="mt-0.5 text-xs text-muted-foreground">{needs}</p>}
+        {item.waits_for && item.waits_for.length > 0 && (
+          <p className="mt-0.5 text-xs font-medium text-warning">
+            Waits for: {item.waits_for.map((task) => task.title).join("; ")}
+          </p>
+        )}
         {stall && <p className="mt-0.5 text-xs font-medium text-warning">{stall}</p>}
       </div>
       <div className="flex flex-wrap items-center justify-end gap-2">

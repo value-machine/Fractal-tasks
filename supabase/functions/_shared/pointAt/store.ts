@@ -94,6 +94,21 @@ export interface NodeSummary extends Node {
   blocks_open: number;
 }
 
+/** An open step on a person's own list, with the goal it belongs to and what holds it up. */
+export interface MyStep extends NodeSummary {
+  /** The top goal above the step (the step itself when it is a root). */
+  goal_id: string;
+  goal_title: string;
+  goal_visibility: Visibility;
+  claimed_by_me: boolean;
+  /** Waiting on an open task; `waits_for` names the ones the person may see. */
+  blocked: boolean;
+  waits_for: { id: string; title: string }[];
+}
+
+/** Bounds one person's list; the oldest steps win when there are more. */
+export const MY_STEPS_LIMIT = 200;
+
 export interface NodeEvent {
   id: number;
   node_id: string;
@@ -515,6 +530,42 @@ export class Store {
     // Claimed work that holds others up comes first, then what has waited longest.
     claimed.sort((a, b) => b.blocks_open - a.blocks_open || b.idle_days - a.idle_days);
     return { private_goals: privateGoals, claimed };
+  }
+
+  /**
+   * What the signed-in person can act on, across all their goals: the open tasks they claimed,
+   * and in the goals they own every open task with nothing open below it (a goal that is not
+   * split yet is its own first step). Ordering and grouping are left to the reader.
+   */
+  async mySteps(): Promise<MyStep[]> {
+    if (!this.viewer) throw new ProcessError("Sign in to see your own tasks.");
+    const claimedByMe = `exists (select 1 from node_assignments a where a.node_id = n.id
+      and a.role = 'claimed' and a.ended_at is null and a.user_id = $1)`;
+    return this.db.query<MyStep>(
+      `with recursive mine as (
+         ${summarySelect(`, ${claimedByMe} as claimed_by_me, ${blockedSql("n")} as blocked,
+           coalesce((select json_agg(json_build_object('id', w.id, 'title', w.title) order by r.created_at)
+             from node_relations r join visible_nodes w on w.id = r.to_id
+             where r.from_id = n.id and r.type = 'blocked_by'
+               and w.status not in ('done','overtaken')), '[]'::json) as waits_for`)}
+         where n.status not in ('done','overtaken') and (
+           ${claimedByMe}
+           or (n.owner_user_id = $1 and not exists (
+             select 1 from nodes c where c.parent_id = n.id and c.status not in ('done','overtaken')))
+         )
+         order by n.created_at, n.id limit $2
+       ),
+       up as (
+         select id as step_id, id, parent_id, title, visibility from mine
+         union all
+         select up.step_id, p.id, p.parent_id, p.title, p.visibility
+         from visible_nodes p join up on p.id = up.parent_id
+       )
+       select mine.*, up.id as goal_id, up.title as goal_title, up.visibility as goal_visibility
+       from mine join up on up.step_id = mine.id and up.parent_id is null
+       order by mine.created_at, mine.id`,
+      [this.viewer, MY_STEPS_LIMIT]
+    );
   }
 
   /** Typed relations of the task (blocked by, also serves, ...), both directions. */
