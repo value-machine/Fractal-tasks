@@ -498,6 +498,47 @@ describe("private goals", () => {
     expect(mine.claimed.map((t) => t.id)).toEqual([publicTask.id]);
   });
 
+  it("should list open steps of owned goals and claimed tasks when a person reads their steps", async () => {
+    const { root, step } = await alicesPrivateGoal();
+    const { ask, use } = await as(ALICE_ID, async (s) => {
+      const panel = await s.createRoot({ title: "Public goal" }, "Alice");
+      const { children } = await s.split(
+        panel.id,
+        { hypothesis: "h", children: [{ title: "Ask" }, { title: "Use" }, { title: "Old" }] },
+        "Alice"
+      );
+      const [first, second, old] = children;
+      await s.relate({ fromId: second.id, toId: first.id, type: "blocked_by" }, "Alice");
+      await s.overtake(old.id, "Not needed", "Alice");
+      return { ask: first, use: second };
+    });
+    const bobs = await as(BOB_ID, (s) => s.createRoot({ title: "Bob's goal" }, "Bob"));
+    await as(BOB_ID, (s) => s.createRoot({ title: "Bob's other goal" }, "Bob"));
+    await as(ALICE_ID, (s) => s.claim(bobs.id, "Alice", ALICE_ID));
+
+    const steps = await as(ALICE_ID, (s) => s.mySteps());
+    expect(steps.map((n) => n.id).sort()).toEqual([step.id, ask.id, use.id, bobs.id].sort());
+    const byId = new Map(steps.map((n) => [n.id, n]));
+    expect(byId.get(step.id)).toMatchObject({
+      goal_id: root.id,
+      goal_title: "Battle my own loneliness",
+      goal_visibility: "private",
+      blocked: false,
+      waits_for: [],
+      claimed_by_me: false,
+    });
+    expect(byId.get(use.id)).toMatchObject({
+      goal_title: "Public goal",
+      blocked: true,
+      waits_for: [{ id: ask.id, title: "Ask" }],
+    });
+    expect(byId.get(bobs.id)).toMatchObject({ goal_id: bobs.id, claimed_by_me: true });
+  });
+
+  it("should refuse to list steps when nobody is signed in", async () => {
+    await expect(as(null, (s) => s.mySteps())).rejects.toThrow(/Sign in/);
+  });
+
   it("should undo a split's partial writes when a child is refused", async () => {
     const root = await store.createRoot({ title: "Root" }, AUTHOR);
     await expect(

@@ -223,7 +223,9 @@ async function myTokens(req: Request, path: string): Promise<Response> {
   const user = await signedInUser(req);
   if (!user) return json({ error: "Sign in first" }, 401);
   if (path === "/api/me/tasks" && req.method === "GET") {
-    return json(await withStore(user.id, (s) => s.myTasks()));
+    return json(
+      await withStore(user.id, async (s) => ({ ...(await s.myTasks()), steps: await s.mySteps() }))
+    );
   }
   if (path === "/api/me/tokens" && req.method === "GET") {
     return json(await listAgentTokens(getDb(), user.id));

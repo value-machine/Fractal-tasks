@@ -1,36 +1,77 @@
+import { useState } from "react";
+import { Link } from "react-router-dom";
 import { useAuthContext } from "@/shared/context/AuthContext";
 import { PageLoadingState } from "@/components/common/PageLoadingState";
+import { SegmentedControl } from "@/components/common/SegmentedControl";
 import { SignInPanel } from "@/features/auth/components/SignInPanel";
+import { GoalPrivatePill } from "@/features/goal-tree/components/GoalPills";
 import { GoalQueryState } from "@/features/goal-tree/components/GoalQueryState";
 import { GoalRow } from "@/features/goal-tree/components/GoalRow";
 import { GoalTreeShell } from "@/features/goal-tree/components/GoalTreeNav";
 import { useMyTasks } from "@/features/goal-tree/hooks/useGoalTreeQueries";
-import type { GoalNodeSummary } from "@/features/goal-tree/types/goalTree.types";
+import {
+  countMySteps,
+  describeMyStep,
+  groupMySteps,
+  type MyStepGroup,
+} from "@/features/goal-tree/services/myStepGroups";
+import type { GoalMyStep, GoalMyStepFilter } from "@/features/goal-tree/types/goalTree.types";
 
-const Section = ({
-  title,
-  empty,
-  items,
-}: {
-  title: string;
-  empty: string;
-  items: GoalNodeSummary[];
-}) => (
+const FILTERS: { value: GoalMyStepFilter; label: string }[] = [
+  { value: "all", label: "All" },
+  { value: "person", label: "Person" },
+  { value: "agent", label: "Agent" },
+  { value: "stuck", label: "Stuck" },
+];
+
+const GoalSection = ({ group }: { group: MyStepGroup }) => (
   <section className="mb-7">
-    <h2 className="mb-3 font-heading text-xl font-semibold">{title}</h2>
-    {items.length === 0 ? (
-      <p className="rounded-card border-2 border-dashed p-5 text-muted-foreground">{empty}</p>
-    ) : (
-      <div className="grid gap-2.5">
-        {items.map((item) => (
-          <GoalRow key={item.id} item={item} />
-        ))}
-      </div>
-    )}
+    <h2 className="mb-2.5 flex items-start justify-between gap-3 font-heading text-lg leading-snug font-semibold">
+      <Link
+        to={`/nodes/${encodeURIComponent(group.id)}`}
+        title={group.title}
+        className="line-clamp-2 no-underline hover:underline"
+      >
+        {group.title}
+      </Link>
+      <GoalPrivatePill visibility={group.visibility} />
+    </h2>
+    <div className="grid gap-2.5">
+      {group.steps.map((step) => (
+        <GoalRow key={step.id} item={{ ...step, why: describeMyStep(step) }} />
+      ))}
+    </div>
   </section>
 );
 
-/** The signed-in person's own list (/me): private goals and the tasks they claimed. */
+const MyStepList = ({ steps }: { steps: GoalMyStep[] }) => {
+  const [filter, setFilter] = useState<GoalMyStepFilter>("all");
+  const counts = countMySteps(steps);
+  const groups = groupMySteps(steps, filter);
+  return (
+    <>
+      <div className="mb-5">
+        <SegmentedControl<GoalMyStepFilter>
+          options={FILTERS.map((f) => ({ ...f, label: `${f.label} ${counts[f.value]}` }))}
+          value={filter}
+          onValueChange={setFilter}
+        />
+      </div>
+      {groups.map((group) => (
+        <GoalSection key={group.id} group={group} />
+      ))}
+      {groups.length === 0 && (
+        <p className="rounded-card border-2 border-dashed p-5 text-muted-foreground">
+          {steps.length === 0
+            ? "Nothing here yet. Ask your agent to create a goal, or claim a step."
+            : "Nothing under this filter."}
+        </p>
+      )}
+    </>
+  );
+};
+
+/** The signed-in person's own list (/me): the open steps of their goals, and what they claimed. */
 export const MyTasksPage = () => {
   const { user, loading } = useAuthContext();
   const tasks = useMyTasks(user?.id ?? null);
@@ -41,24 +82,11 @@ export const MyTasksPage = () => {
       <section className="mb-5">
         <h1 className="mb-1.5 font-heading text-3xl font-semibold">My tasks</h1>
         <p className="max-w-[70ch] text-muted-foreground">
-          Your private goals, which only you and your agents see, and the tasks you claimed. Ask
-          your agent to create a private goal, for example "make a private goal: battle my own
-          loneliness".
+          The open steps of your goals and everything you claimed.
         </p>
       </section>
       {user ? (
-        <GoalQueryState query={tasks}>
-          {(data) => (
-            <>
-              <Section
-                title="Private goals"
-                empty="No private goals yet."
-                items={data.private_goals}
-              />
-              <Section title="Claimed by you" empty="Nothing claimed." items={data.claimed} />
-            </>
-          )}
-        </GoalQueryState>
+        <GoalQueryState query={tasks}>{(data) => <MyStepList steps={data.steps} />}</GoalQueryState>
       ) : (
         <SignInPanel returnPath="/me" />
       )}
