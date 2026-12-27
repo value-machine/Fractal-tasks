@@ -1,4 +1,4 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { QueryProvider } from "@/shared/context/QueryProvider";
 import { AuthProvider } from "@/shared/context/AuthContext";
@@ -11,13 +11,13 @@ import { PageLoadingState } from "@/components/common/PageLoadingState";
 import { QueryErrorBoundary } from "@/components/common/QueryErrorBoundary";
 import { useAuthCallbackHandler } from "@/features/auth/hooks/useAuthCallbackHandler";
 import { reportError } from "@/features/error-reporting/services/errorReportService";
+import { whenIdle } from "@/shared/utils/whenIdle";
 
 const GoalTreeHomePage = lazy(() =>
   import("@/pages/goal-tree/GoalTreeHomePage").then((m) => ({ default: m.GoalTreeHomePage }))
 );
-const GoalNodePage = lazy(() =>
-  import("@/pages/goal-tree/GoalNodePage").then((m) => ({ default: m.GoalNodePage }))
-);
+const importGoalNodePage = () => import("@/pages/goal-tree/GoalNodePage");
+const GoalNodePage = lazy(() => importGoalNodePage().then((m) => ({ default: m.GoalNodePage })));
 const GoalGraphPage = lazy(() =>
   import("@/pages/goal-tree/GoalGraphPage").then((m) => ({ default: m.GoalGraphPage }))
 );
@@ -62,6 +62,9 @@ function AppContent() {
   const isTasksRoute = location.pathname === "/tasks";
   // OAuth (PKCE) and recovery redirects land on "/" whatever page renders there.
   useAuthCallbackHandler();
+  // Every list leads to a task, so its page's code is ready before the first click. A failed
+  // preload stays silent here; opening a task reports it.
+  useEffect(() => whenIdle(() => void importGoalNodePage().catch(() => undefined)), []);
 
   return (
     <>
