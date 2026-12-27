@@ -7,6 +7,16 @@ History of the decisions jobs made: what was chosen, what was rejected, and why.
 - **Who writes it:** `loop-ship` appends the lap's closed rows from its scratch `DECISIONS.md` in the ship commit ([`loop-ship`](../.agents/skills/loop-ship/SKILL.md)). Earlier job logs were deleted in #16; only the ones still cited are restored below from `a920c0d^`.
 - **`Lessons:` lines:** a lesson persisted during a job adds `Lessons: Lesson-scope: <repo|harness> — <file § section>` to that job's section ([`meta-learn-lessons`](../.agents/skills/meta-learn-lessons/references/lesson-procedure.md) § 4). `harness` marks a lesson any fork of the harness could use; adoption guides gather those lines.
 
+## my-tasks-mcp — claude/my-tasks-mcp
+
+Agents get the same open steps as the My tasks page; open-in-agent asked them to clean up a list they saw only part of.
+
+| id | topic | status | choice | source | notes |
+|----|-------|--------|--------|--------|-------|
+| D1 | brief | closed | Building: the MCP tool `my_tasks` also returns the open steps the My tasks page shows. Not: any change to the page or the website API. Size: XS. | loop-refine | Success check: an agent reading `my_tasks` gets the open steps of the person's public goals, not only private goals and claims · Owner test: none in the app; after the deploy, "Open in Claude" on My tasks should list steps of public goals · Edge: `point-at` function — ride |
+| D2 | Shape of a step | closed | A short line per step (id, title, goal, status, who does it, how many parts and how many are closed, claim, blocked and by what, visibility, idle days), next to the unchanged `private_goals` and `claimed` | loop-refine | clear-winner: up to 200 full task records would fill an agent's context, and `focus_node` gives the rest. Rejected: the page's full `steps`; replacing the current fields (breaks agents that read them) |
+| D3 | More than 200 steps | closed | The tool says the list may be cut off (`steps_note`) | loop-build | clear-winner: otherwise an agent takes a cut-off list for the whole one. Rejected: paging (nobody is near the limit as far as known) |
+
 ## instant-open — claude/instant-open
 
 | id | topic | status | choice | source | notes |
