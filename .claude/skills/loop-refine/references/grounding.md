@@ -2,7 +2,7 @@
 
 How `loop-refine` builds the perimeter, non-goals and neighbor map that go into `BRIEF.md`. The question format is [`asking.md`](asking.md).
 
-Work from the outside in: problem and success, perimeter, non-goals, then the neighbors and where the work attaches, then generality ([`loop-plan/references/fork-checklist.md`](../../loop-plan/references/fork-checklist.md) § Generality), then edge decisions, and the interior only where an edge choice constrains it. Draft the first three from the task, the vision and the feature READMEs; search the code only for the neighbors the perimeter implies (the feature area and its direct dependencies).
+Work from the outside in: problem and success, perimeter, non-goals, then the neighbors and where the work attaches, then generality ([`loop-plan/references/fork-checklist.md`](../../loop-plan/references/fork-checklist.md) § Generality), then edge decisions, and the interior only where an edge choice constrains it. Draft the first three from the task, the vision and the feature READMEs. How far to read the code is not decided here: [`spec-research-problem`](../../spec-research-problem/SKILL.md) sets it, and the hook map below is the form its findings on the thing (rung 2) take in the brief.
 
 ## Hook map
 
@@ -13,7 +13,7 @@ For each neighbor, in the words the user knows it by (file and symbol detail is 
 3. **Hook point:** where this work rides, if it rides. Provisional until that neighbor's edge decisions are settled; `TBD` when no loop exists.
 4. **Fork cost:** one line on what a new path would duplicate, or `N/A`.
 
-**Verify before you state.** Name a loop or behavior only after reading enough to be confident; otherwise write `Uncertain — only read X so far` or `Not found in repo`. This is a self-check; before sizing, a fresh subagent re-checks the brief's claims ([`claim-check.md`](claim-check.md)).
+**Verify before you state.** Name a loop or behavior only after reading enough to be confident; otherwise write `Uncertain — only read X so far` or `Not found in repo` (the research note's basis rule: where it was seen, how often). This is a self-check; before sizing, a fresh subagent re-checks the brief's claims ([`claim-check.md`](claim-check.md)).
 
 ## Ride vs new
 

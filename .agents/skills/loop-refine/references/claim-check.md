@@ -6,6 +6,7 @@ How [`loop-refine`](../SKILL.md) step 7 verifies what the draft brief says about
 
 A sentence in `BRIEF.md` that `loop-plan` or `loop-build` would treat as fact about the repo:
 
+- **Research:** each `What exists` and `Today's route` line of § Research, with the basis it names. How deep the looking went is [`spec-research-problem`](../../spec-research-problem/SKILL.md)'s call; this check only tests what was then stated.
 - **Behavior:** each `Loop today` cell in § Edges (trigger → path → outcome).
 - **Absence:** "no X exists", "nothing calls Y", `Not found`.
 - **Location:** a named file, folder, config key, script, dependency or rule section.

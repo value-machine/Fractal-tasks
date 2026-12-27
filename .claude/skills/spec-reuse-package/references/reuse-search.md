@@ -6,6 +6,8 @@ Two failure modes this guards against: **anchoring** on the first plausible resu
 
 ## Worth a search?
 
+This is the outside look (rung 4) of [`spec-research-problem`](../../spec-research-problem/SKILL.md) for one question: does a package or public pattern cover this subsystem. The test below decides only whether that look runs; how deep the lap looks otherwise is decided there.
+
 Search only when building it would be real, nontrivial effort **and** it is unclear whether current dependencies or the platform already handle it. Good candidates: auth flows, payment and webhook integrations, parsers for known formats, rate limiters, job queues, non-trivial data structures or algorithms, protocol and API clients, UI with real interaction complexity (rich text, virtualized lists, drag and drop). Not candidates: product-specific business logic, thin one-off wrappers, anything a dependency would cost more than the 20 lines it replaces.
 
 ## Judging a candidate

@@ -28,6 +28,13 @@ describe("lint-edited-file", () => {
     assert.match(res.stderr, /src\/a\.ts:3:7 Unexpected var\. \(no-var\)/);
   });
 
+  test("should report a warning with exit 2 and label it when the edited file has one", async () => {
+    const warning = { line: 9, column: 1, ruleId: "complexity", message: "Too complex.", severity: 1 };
+    const res = await run(hookInput(FILE), deps({ errors: [warning], fixed: false }));
+    assert.equal(res.exitCode, 2);
+    assert.match(res.stderr, /src\/a\.ts:9:1 Too complex\. \(complexity\) \[warning\]/);
+  });
+
   test("should cap the reported errors when there are many", async () => {
     const errors = Array.from({ length: 25 }, (_, i) => ({
       line: i + 1,

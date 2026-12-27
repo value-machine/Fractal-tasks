@@ -17,7 +17,7 @@ With smoke present, do not bump the version, write changelog entries, commit or 
 
 ## The owner's choice
 
-Ask once with the question tool ([`loop-refine/references/asking.md`](../../loop-refine/references/asking.md)), saying what you observed. The four options:
+Ask once, as one decision ([`loop-refine/references/asking.md`](../../loop-refine/references/asking.md)), saying what you observed. The four options:
 
 1. **Pause shipping.** Stop before version, changelog, commit and push, and wait until the owner says to continue.
 2. **Bundle.** Read `git status` and the full diff again from disk and ship the branch as one increment: the commit, changelog and version ([`commit-standards.md`](commit-standards.md) § Semantic Versioning) describe everything that lands. The snapshot is jointly owned, and the summary says so.

@@ -9,7 +9,10 @@ Task: <app-tasks.json title> · Lap: temp_job_<slug> · Harness: v<package.json 
 
 ## Problem
 <one sentence: who has what problem>
-[Only for a problem or an outside signal (intake-check.md); delete this line for a decided change] Evidence / Workaround: <outside signal: how many, how often, source · what they do today · `unknown` where the sources don't say>
+[Only for a problem or an outside signal (intake-check.md); delete this line for a decided change] Evidence / Workaround: <outside signal: how many, how often, source · what they do today · `unknown` where the sources don't say and the outcome doesn't depend on it>
+
+## Research
+<the research note from rung 2 up, or its one-line form at rung 1 ([`spec-research-problem`](../../spec-research-problem/SKILL.md) § Output); working material, not a decision>
 
 ## Success check
 <one falsifiable sentence; loop-plan turns it into the first failing test>

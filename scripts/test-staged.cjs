@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Change-based test executor: staged files before a commit, or with `--base <ref>` the files a
- * branch changed since `<ref>` (CI on PRs and pushes; the weekly CI run is the full suite).
+ * branch changed since `<ref>` (CI on PRs and pushes; the nightly CI run is the full suite).
  * SSOT: scripts/change-classify.cjs; documentation/DOC_AGENT_WORKFLOW_LAYERS.md
  */
 
@@ -177,7 +177,7 @@ function runFullSuite(overrides = {}) {
 
 /**
  * `onNoRelatedTests`: what to do when changed files have no tests that import them. Pre-commit
- * falls back to the full suite (`full`, default); CI passes (`pass`), because the weekly full
+ * falls back to the full suite (`full`, default); CI passes (`pass`), because the nightly full
  * run covers it and a full run per untested file is what CI budgets can't absorb.
  * @param {{ mode: string, reason: string, relatedPaths?: string[] }} plan
  * @param {{ dryRun: boolean, runners?: TestRunners, onNoRelatedTests?: 'full' | 'pass' }} options

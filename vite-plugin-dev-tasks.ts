@@ -135,8 +135,7 @@ function registerDevTasksMiddleware(server: ViteDevServer): void {
         const activeState = loadActive(root);
         const archiveState = loadArchive(root);
         const result = completeActiveTaskAtIndex(
-          activeState.tasks,
-          archiveState.tasks,
+          { active: activeState.tasks, archive: archiveState.tasks },
           payload.index
         );
         writePair(root, result.active, result.archive);
@@ -171,8 +170,7 @@ function registerDevTasksMiddleware(server: ViteDevServer): void {
       const activeState = loadActive(root);
       const archiveState = loadArchive(root);
       const result = restoreFromArchiveDisplayIndex(
-        activeState.tasks,
-        archiveState.tasks,
+        { active: activeState.tasks, archive: archiveState.tasks },
         payload.displayIndex,
         payload.status as ActiveTaskStatus
       );

@@ -38,22 +38,22 @@ First half of **Stop 1**. When this skill is done, `app-tasks.json` is accurate 
 
    An open PR whose preview the owner hasn't tested is **waiting on the owner**, not landed.
 4. **Rank** (order = priority, skill-loop D16):
-   1. **Blockers and prerequisites**: untested previews on a surface without artifacts (Stop 2 waiting, skill-loop D45; where artifacts exist they wait on the test board, outside the order and with no Stop 1 question, lean-pass D1), seeded onboarding tasks a fork still needs (skill-loop D41), and anything that blocks another task, including an open earlier slice of the same outcome ([`loop-refine/references/outcome-slices.md`](../loop-refine/references/outcome-slices.md) § Order).
+   1. **Blockers and prerequisites**: untested previews on a surface without artifacts (Stop 2 waiting, skill-loop D45; where artifacts exist they wait on the owner board, outside the order and with no Stop 1 question, lean-pass D1), seeded onboarding tasks a fork still needs (skill-loop D41), and anything that blocks another task, including an open earlier slice of the same outcome ([`loop-refine/references/outcome-slices.md`](../loop-refine/references/outcome-slices.md) § Order).
    2. Then **value per size**: vision fit and the owner's past feedback, divided by a rough size (XS / S / M). With the adapter on, add impact × frequency.
    3. Feedback tasks from Stop 2 (skill-loop D17) and follow-up laps (skill-loop D44) rank like any other task.
    4. A `Foundation:` task that has waited through 3 or more landed laps (count archive entries added since the commit that created it) ranks right after the blockers; a younger one ranks by value per size. Debt is otherwise only paid when a lap passes through its area ([`loop-plan/references/debt-signals.md`](../loop-plan/references/debt-signals.md), debt-triggers D2).
-5. **Confirm.** Show the full proposed order with a one-line reason for each moved row, then ask once with the question tool (`agent-behavior` rule § How to ask): the proposed top first, one or two contenders, and "keep the current order". Nothing moves before that answer. If a task is already `in-progress`, the default option is to continue it. When two or more ready tasks touch different feature areas, one option is to run them in parallel; a yes hands the backlog to [`loop-orchestrate`](../loop-orchestrate/SKILL.md), which owns task state from then on (orchestrator-parallel-laps D2, D3).
+5. **Confirm.** Show the full proposed order with a one-line reason for each moved row, then ask once (`agent-behavior` rule § How to ask: a `backlog--order` decision card on the [owner board](../loop-verdict/references/owner-board.md), with the order and reasons in its context; the question tool without artifacts): the proposed top first, one or two contenders, and "keep the current order". Nothing moves before that answer. If a task is already `in-progress`, the default option is to continue it. When two or more ready tasks touch different feature areas, one option is to run them in parallel; a yes hands the backlog to [`loop-orchestrate`](../loop-orchestrate/SKILL.md), which owns task state from then on (orchestrator-parallel-laps D2, D3).
 6. **Start.** Write the JSON (keep `schemaVersion`; disk wins over a pending `/tasks` UI edit). Set the top task `in-progress` and run [`loop-refine`](../loop-refine/SKILL.md). For a seeded onboarding task, run its gate from [`references/onboarding.md`](references/onboarding.md) instead, and archive it when its check passes.
 
 ## Examples
 
 **Example 1 — idle session**
 Input: `/router` with no request. The backlog has 4 tasks, and one PR is open with an untested preview.
-Output: catch-up archives one landed task. Without artifacts, the proposed order puts "test preview: CSV export" first (blocker), then the rest by value per size; the waiting preview's lap then resumes at Stop 2 ([`router`](../router/SKILL.md) locates it). With artifacts, the preview stays on the test board and the output line names the board link. One confirm question.
+Output: catch-up archives one landed task. Without artifacts, the proposed order puts "test preview: CSV export" first (blocker), then the rest by value per size; the waiting preview's lap then resumes at Stop 2 ([`router`](../router/SKILL.md) locates it). With artifacts, the preview stays on the owner board and the turn ends with the Open line. One confirm decision.
 
 **Example 2 — direct request**
 Input: "the login button is broken on mobile, fix it now".
-Output: new top task "Login button broken on mobile" set `in-progress`, no reorder question → loop-refine (a bug: reproduce first).
+Output: new top task "Login button broken on mobile" set `in-progress`, no reorder question → loop-refine (a bug: its research reproduces it first).
 
 ## Output
 
