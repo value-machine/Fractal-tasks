@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { QueryClient } from "@tanstack/react-query";
 import { Route, Routes } from "react-router-dom";
@@ -49,9 +50,9 @@ const taskOf = (status: string) => ({
   links: [],
 });
 
-const showTask = async (status: string) => {
+const showTask = async (status: string, fields: object = {}) => {
   vi.mocked(fetchGoalNode).mockResolvedValue({
-    node: taskOf(status),
+    node: { ...taskOf(status), ...fields },
     ancestors: [],
     children: [],
     events: [],
@@ -79,6 +80,25 @@ describe("GoalNodePage", () => {
   it.each(["done", "overtaken"])("should offer nothing when the task is %s", async (status) => {
     await showTask(status);
     expect(screen.queryByRole("link", { name: /open in/i })).not.toBeInTheDocument();
+  });
+
+  it("should lead with the text to send and fold the rest when the step is for a person", async () => {
+    await showTask("proposed", {
+      leaf_type: "human",
+      leaf_who: "The council clerk",
+      leaf_what: "Dear clerk, when does the panel start?",
+      leaf_how: "By email",
+      leaf_follow_up: "Handle the reply",
+      labels: ["democracy"],
+    });
+
+    expect(screen.getByText(/when does the panel start/)).toBeVisible();
+    expect(screen.getByRole("link", { name: "Open in Claude" })).toBeVisible();
+    const folded = ["The council clerk", "By email", "Handle the reply", "democracy", "Proposed"];
+    for (const text of folded) expect(screen.getByText(text)).not.toBeVisible();
+
+    await userEvent.click(screen.getByText("More about this task"));
+    for (const text of folded) expect(screen.getByText(text)).toBeVisible();
   });
 
   it("should show the clicked task and its button when its details are still loading", () => {

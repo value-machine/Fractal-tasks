@@ -145,9 +145,6 @@ export interface GoalMyStep extends GoalNodeSummary {
   waits_for: { id: string; title: string }[];
 }
 
-/** Which of their steps a person wants to see. */
-export type GoalMyStepFilter = "all" | "person" | "agent" | "stuck";
-
 /** Filters on what the work takes, for the role views. */
 export interface GoalWorkFilters {
   maxDuration?: GoalDuration;

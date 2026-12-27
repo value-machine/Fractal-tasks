@@ -55,16 +55,6 @@ export const GoalLeafPill = ({ leafType }: { leafType: GoalNode["leaf_type"] }) 
   return null;
 };
 
-export const GoalLabelPills = ({ labels }: { labels: string[] }) => (
-  <>
-    {labels.map((label) => (
-      <Badge key={label} variant="outline" className="font-normal">
-        {label}
-      </Badge>
-    ))}
-  </>
-);
-
 /** Closed/total children as a thin bar plus a count; nothing when there are no children. */
 export const GoalProgress = ({ closed, total }: { closed: number; total: number }) => {
   if (total === 0) return null;
