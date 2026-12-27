@@ -66,57 +66,5 @@ Compliance: `app-code`, `architecture` (service → hook → component → page)
 2. `useGoalNode`: `placeholderData` from that lookup. Placeholder, not `initialData`: it is never cached as the real answer and the fetch always runs. Gate: acceptance test green.
 3. `GoalNodeDetailView` gets a `loading` flag: "More about this task" shows a loading line instead of empty panels. `GoalNodePage` passes `isPlaceholderData`. Gate: component test, type-check, lint, arch.
 4. `App.tsx`: preload the task page's chunk once when the browser is idle (timer fallback where `requestIdleCallback` is missing). Gate: build, browser trace shows no chunk request on click.
-5. Arrow (D4): list links carry the list's path and name in the router's location state; moving between tasks in the zoom view keeps it; `GoalNodePage` hands the target and label to `TaskZoomView`, with all goals as the fallback. Gate: tests for from a list, after moving to another task, and opened directly.
+5. Arrow (D4, D5): `GoalTreeShell` notes the last list shown; `GoalNodePage` hands the target and label to `TaskZoomView`, with all goals as the fallback. Gate: tests for from a list, after moving to another task, and opened directly.
 6. `goal-tree` and `task-explorer` README lines; after-measurements with the same scripts; browser check on phone and desktop widths. Gate: full tooling list, with no lint warnings (harness-update-3 makes them fail).
-
-### Acceptance test, ready to place
-
-Verified failing on v0.44.0 (`expected undefined to match object`). Kept here until step 2 makes it pass, because pre-commit refuses a failing test. Save as `src/features/goal-tree/hooks/useGoalTreeQueries.test.tsx`:
-
-```tsx
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { QueryClient } from "@tanstack/react-query";
-import { renderHook, waitFor } from "@testing-library/react";
-import { createQueryClientWrapper } from "tests/test-utils";
-import { goalTreeKeys, useGoalNode } from "@/features/goal-tree/hooks/useGoalTreeQueries";
-import { fetchGoalNode } from "@/features/goal-tree/services/goalTreeApiService";
-
-vi.mock("@/features/goal-tree/services/goalTreeApiService", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/features/goal-tree/services/goalTreeApiService")>()),
-  fetchGoalNode: vi.fn(),
-}));
-
-const step = { id: "s1", title: "Call the venue", next_action: "Ask for a date" };
-
-describe("useGoalNode", () => {
-  beforeEach(() => {
-    vi.mocked(fetchGoalNode).mockReset();
-  });
-
-  it("should show the list row's title and action when the task is still loading", async () => {
-    let answer: (detail: unknown) => void = () => {};
-    vi.mocked(fetchGoalNode).mockReturnValue(
-      new Promise((resolve) => {
-        answer = resolve as typeof answer;
-      })
-    );
-    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    queryClient.setQueryData(goalTreeKeys.myTasks("u1"), {
-      private_goals: [],
-      claimed: [],
-      steps: [step],
-    });
-
-    const { result } = renderHook(() => useGoalNode("s1"), {
-      wrapper: createQueryClientWrapper({ queryClient }),
-    });
-
-    expect(result.current.data?.node).toMatchObject(step);
-    expect(result.current.isPlaceholderData).toBe(true);
-
-    answer({ node: { ...step, title: "Call the venue today" } });
-    await waitFor(() => expect(result.current.isPlaceholderData).toBe(false));
-    expect(result.current.data?.node.title).toBe("Call the venue today");
-  });
-});
-```
