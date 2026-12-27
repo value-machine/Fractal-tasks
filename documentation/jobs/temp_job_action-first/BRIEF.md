@@ -69,3 +69,9 @@ Simplify: open My tasks and act · decisions on screen 4 filters → 2 folds · 
 3. `GoalNodeFrame.tsx`: title first, then next action or the human text; status only when closed, Private kept; who, how, follow-up, status, leaf type and labels move to `GoalNodeFacts`. Gate: card test green.
 4. README lines for `/me` and the card (replace, don't add). Gate: tooling gate list.
 5. Before and after screenshots, phone and desktop, on invented data of the same shape (17 steps, 3 goals, 9 blocked, long titles, a long message); count visible words. "Before" is main after open-in-agent.
+
+Notes for the build, from the orchestrator (2026-12-27; check them against main after updating):
+
+- open-in-agent puts its button in a row wrapper in `MyTasksPage.tsx` and in a slot in `GoalNodeDetailView.tsx`, not in `GoalRow`. Keep the wrapper around the rows in the "for your agent" fold, and keep the card's button in view for agent steps.
+- The owner's list is now about 10 open steps in 2 goals, 4 blocked. The 17-step shape stays the test case for screenshots.
+- After harness-update-3 lands, lint also fails on warnings.
