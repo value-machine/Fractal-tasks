@@ -42,7 +42,7 @@ A contradiction with a rule or skill is **reported**, never fixed here: it goes 
 
 ## Ask and apply
 
-Apply the Updates that need no yes first. Then show every other row, protected Updates included, as one table in the chat message (`# | lesson | where | outcome | evidence`), and ask once with the question tool which row numbers to apply ([`asking.md`](../../loop-refine/references/asking.md): no markdown inside the tool), the same gate `meta-audit-harness` uses. Under [`loop-orchestrate`](../../loop-orchestrate/SKILL.md), send the table to the orchestrator instead. Apply only the approved rows, one at a time; a declined row stays as it is.
+Apply the Updates that need no yes first. Then show every other row, protected Updates included, as one table (`# | lesson | where | outcome | evidence`) and ask once which row numbers to apply ([`asking.md`](../../loop-refine/references/asking.md): a decision card with the table in its context, or the chat message and the question tool without artifacts), the same gate `meta-audit-harness` uses. Under [`loop-orchestrate`](../../loop-orchestrate/SKILL.md), send the table to the orchestrator instead. Apply only the approved rows, one at a time; a declined row stays as it is.
 
 ## Report
 

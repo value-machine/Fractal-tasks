@@ -20,7 +20,7 @@ Second half of **Stop 1**. When this skill is done, the brief (`BRIEF.md`, or at
 |---|---|
 | In | Top task in `src/config/app-tasks.json`; `documentation/DOC_APP_VISION.md`; feature READMEs and code of the touched areas; rules; owner feedback (Change verdict) |
 | Out | `documentation/jobs/temp_job_<slug>/BRIEF.md` ([`references/brief-template.md`](references/brief-template.md)), or at XS the `brief` row in `DECISIONS.md` (§ XS lane); lap `DECISIONS.md` ([`references/decisions-template.md`](references/decisions-template.md)); follow-up backlog tasks when the work is cut into laps |
-| Calls | By condition, § Conditions: [`spec-load-context`](../spec-load-context/SKILL.md), [`spec-check-layer`](../spec-check-layer/SKILL.md), [`spec-simplify-flow`](../spec-simplify-flow/SKILL.md), [`spec-debug-runtime`](../spec-debug-runtime/SKILL.md) (reproduce only) and the reference files · always → [`references/progress-list.md`](references/progress-list.md), [`references/ready-check.md`](references/ready-check.md) · when done → [`loop-plan`](../loop-plan/SKILL.md) |
+| Calls | By condition, § Conditions: [`spec-load-context`](../spec-load-context/SKILL.md), [`spec-check-layer`](../spec-check-layer/SKILL.md), [`spec-simplify-flow`](../spec-simplify-flow/SKILL.md), [`spec-ideate-directions`](../spec-ideate-directions/SKILL.md) and the reference files · always → [`spec-research-problem`](../spec-research-problem/SKILL.md) (step 2) · always → [`references/progress-list.md`](references/progress-list.md), [`references/ready-check.md`](references/ready-check.md) · when done → [`loop-plan`](../loop-plan/SKILL.md) |
 | Called by | [`router`](../router/SKILL.md), [`loop-backlog`](../loop-backlog/SKILL.md), [`loop-orchestrate`](../loop-orchestrate/SKILL.md) |
 | Next | [`loop-plan`](../loop-plan/SKILL.md) |
 | Owner stops | Stop list only ([`agent-behavior` rule § When to ask](../../../.claude/rules/agent-behavior.md)), asked per [`references/asking.md`](references/asking.md) |
@@ -30,8 +30,8 @@ Second half of **Stop 1**. When this skill is done, the brief (`BRIEF.md`, or at
 A file in § Conditions is opened only when its condition holds.
 
 1. **Open the lap.** Derive `<slug>` (kebab-case) from the task title. Create the lap branch per [`git-workflow` rule § Mode-aware branch gate](../../../.claude/rules/git-workflow.md) (one lap = one branch, skill-loop D45), then `documentation/jobs/temp_job_<slug>/` on it. Read the task; for a Change verdict, the feedback is the task. Start the progress list ([`references/progress-list.md`](references/progress-list.md)).
-2. **Read before asking:** the vision, then the `README.md` of every feature the task plausibly touches, then those features' code paths. Recorded decisions live in those READMEs, the vision and the rules (skill-loop D48). Note each [debt signal](../loop-plan/references/debt-signals.md) you meet. Then run the request checks in § Conditions, in their order, and make a first size call with [`complexity-rubric.md`](../loop-plan/references/complexity-rubric.md): it picks the lane, and step 8 confirms it (xs-fast-lane D3).
-3. **Bugs:** reproduce and pin the failing behavior only (§ Conditions). The fix depth (patch, refactor, redesign) sets the size like any other work (skill-loop D27).
+2. **Research before the brief.** First the one-piece check and the request's state (§ Conditions: [`one-piece.md`](references/one-piece.md), [`intake-check.md`](references/intake-check.md) § Judge the state), because research needs the chosen piece and its state. Then run [`spec-research-problem`](../spec-research-problem/SKILL.md): it decides how far to read (the spot always, further only on a signal), asks its `Could not find` lines and hands over the research note. Apart from the rungs, always read what is already decided: recorded decisions live in the touched features' READMEs, the vision and the rules (skill-loop D48). Note each [debt signal](../loop-plan/references/debt-signals.md) you meet. Then run the other request checks in § Conditions, in their order, and make a first size call with [`complexity-rubric.md`](../loop-plan/references/complexity-rubric.md): it picks the lane, and step 8 confirms it (xs-fast-lane D3).
+3. **Bugs:** research rung 1 reproduced it (`Kind: defect`); pin the failing behavior only. The fix depth (patch, refactor, redesign) sets the size like any other work (skill-loop D27).
 4. **Draft the brief silently** (XS: the `brief` row, § XS lane): problem, success check, owner test (`app` when the owner can try the change in the preview; `none` for rules, skills, settings, tooling or docs with nothing to see in the app), in scope, out of scope (will NOT do / will NOT touch), the edges table, and generality (clear winner unless a second consumer is named).
 5. **Find the open questions.** Check each choice in the draft against the stop list. A conflict with a recorded decision is the most important one to catch: flag it with proposed resolutions (skill-loop D3). Log clear winners in `DECISIONS.md` after naming the alternatives ([`loop-plan/references/fork-checklist.md`](../loop-plan/references/fork-checklist.md)).
 6. **Ask, one at a time,** only what can't be derived and is on the stop list ([`agent-behavior` rule § When to ask](../../../.claude/rules/agent-behavior.md)), per [`references/asking.md`](references/asking.md). Update the brief and the ledger after each answer.
@@ -48,10 +48,10 @@ A file in § Conditions is opened only when its condition holds.
 | 2 | An open `Foundation:` task covers an area in the edges and the size stays ≤ M | Pull it into the lap ([`debt-signals.md`](../loop-plan/references/debt-signals.md)) |
 | 2 | The vision is still `DRAFT` and the task changes product meaning | Note `vision-deferred`; keep the perimeter minimal |
 | 2 | The request bundles outcomes the owner could judge apart | [`references/one-piece.md`](references/one-piece.md): ask which one this lap owns, before drafting |
-| 2 | Every request, after the one-piece check | [`references/intake-check.md`](references/intake-check.md) § Judge the state. A decided change skips the rest; a problem or someone else's signal gets who has it, today's workaround, the smallest version and the evidence, with `unknown` rather than a guess |
+| 2 | Every request, after the one-piece check | [`references/intake-check.md`](references/intake-check.md) § Judge the state. A decided change skips the rest; a problem or someone else's signal takes who has it, today's workaround and the evidence from the research note, with `unknown` rather than a guess |
+| 2 | The request is a problem or an outside signal, so the solution is open | [`spec-ideate-directions`](../spec-ideate-directions/SKILL.md): the owner's pick, or the single remaining direction, is the brief's In scope |
 | 2 | The request changes existing behavior (`architecture` rule § Layer consistency) | [`spec-check-layer`](../spec-check-layer/SKILL.md) |
 | 2 | The user flow itself is in question | [`spec-simplify-flow`](../spec-simplify-flow/SKILL.md) |
-| 3 | The task is a bug | [`spec-debug-runtime`](../spec-debug-runtime/SKILL.md), to reproduce only |
 | 4 | Size ≥ M and the work spans roles or journeys | [`references/requirements.md`](references/requirements.md) |
 | 8 | The work is larger than M | [`references/outcome-slices.md`](references/outcome-slices.md): this lap takes the first slice, the rest become backlog tasks right after the top task (skill-loop D44) |
 
@@ -59,6 +59,7 @@ A file in § Conditions is opened only when its condition holds.
 
 The one-piece, intake and ready checks still run at XS; only the ceremony shrinks (xs-fast-lane D1).
 
+- **Research (step 2):** the spot only (rung 1) and no note: `Research: rung 1, no signal` in the `brief` row's notes. A signal still climbs; a note from rung 2 up goes under `## Research` in `DECISIONS.md` (research-ideate D4).
 - **Brief (step 4):** no `BRIEF.md`. The brief is the restatement line plus one `brief` row in the lap's `DECISIONS.md` ([`references/decisions-template.md`](references/decisions-template.md) § XS brief row): in scope, top non-goal, success check, owner test, the edge. Product choices still get their own rows (step 5).
 - **Claims (step 7):** no subagent. Open each path or behavior the row names and confirm it yourself; label what you couldn't confirm `Assumption — unverified:`.
 - **Plan:** `loop-plan` writes the XS plan as `## Plan` in the same `DECISIONS.md` (xs-fast-lane D2).
@@ -80,7 +81,7 @@ Output: no `BRIEF.md`; `DECISIONS.md` with the `brief` row (success check: the b
 
 ## Output
 
-At XS: the `brief` row in `DECISIONS.md` (§ XS lane) and the chat line. Otherwise: `BRIEF.md` per [`references/brief-template.md`](references/brief-template.md) (including its `Claim check:` line), the lap `DECISIONS.md`, and one chat line:
+At XS: the `brief` row in `DECISIONS.md` (§ XS lane) and the chat line. Otherwise: `BRIEF.md` per [`references/brief-template.md`](references/brief-template.md) (including its `## Research` section and `Claim check:` line), the lap `DECISIONS.md`, and one chat line:
 
 ```text
 Building: <in scope>. Not: <top non-goal>. Size: <XS|S|M>.
@@ -93,4 +94,5 @@ Building: <in scope>. Not: <top non-goal>. Size: <XS|S|M>.
 | Choosing or reordering the next task | [`loop-backlog`](../loop-backlog/SKILL.md) |
 | How to build it: phases, files, tests | [`loop-plan`](../loop-plan/SKILL.md) |
 | Root-causing a bug beyond reproduction | [`spec-debug-runtime`](../spec-debug-runtime/SKILL.md) |
+| How deep to look, or devising how to solve an open problem | [`spec-research-problem`](../spec-research-problem/SKILL.md), [`spec-ideate-directions`](../spec-ideate-directions/SKILL.md) |
 | Questions with no repo change ("how does X work?") | Answer directly; not a lap (skill-loop D54) |

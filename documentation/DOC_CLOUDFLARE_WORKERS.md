@@ -8,7 +8,7 @@ Deploy this Vite + React SPA to **Cloudflare Workers** with static assets, using
 
 | System | Responsibility |
 |--------|----------------|
-| **GitHub (this repo)** | Source + `wrangler.jsonc`. `ci.yml` runs type-check / lint / related tests / build on every PR and push to `develop`, and the full test suite weekly. Rulesets depend on git-workflow mode (`src/config/git-workflow.json`) — see ruleset table below. **No deploy workflow. No `CLOUDFLARE_API_TOKEN` secret.** Production per `.claude/rules/git-workflow.md` § Mode behavior table → **production** (C: merging the PR; A/B: Promote workflow fast-forwards `main` to `develop`). |
+| **GitHub (this repo)** | Source + `wrangler.jsonc`. `ci.yml` runs type-check / lint / related tests / build on every PR and push to `develop`, and the full test suite nightly. No repo setting or ruleset is required; the agent guards `main` (`.claude/rules/git-workflow.md` § Guarding `main`). **No deploy workflow. No `CLOUDFLARE_API_TOKEN` secret.** Production per `.claude/rules/git-workflow.md` § Mode behavior table → **production** (C: merging the PR; A/B: Promote workflow fast-forwards `main` to `develop`). |
 | **Cloudflare Workers Builds** | Builds and deploys on push. `main` → production; every other branch → its own preview (Model C relies on these per-PR previews; A/B also use `develop` as the stable staging preview). Account, build command, and `VITE_*`/`CLOUDFLARE_ACCOUNT_ID` env live in the dashboard connection. |
 | **Supabase** | One project by default: local dev, previews and production share it, so a preview can read and write live data. Rows carry an `environment` tag (`local`, `staging`, `production`). Isolate staging before real users arrive (§ Staging backend). Auth URLs include every deployed origin. |
 
@@ -18,7 +18,7 @@ Push → Cloudflare builds & deploys. GitHub blocks bad merges. There is no GitH
 
 For coding agents completing the **"Put your app online (Cloudflare hosting)"** task from `src/config/app-tasks.json`. Run it after the user's Supabase env vars exist. Run it as a lap through the loop (`.agents/skills/router/SKILL.md`); onboarding gates: `.agents/skills/loop-backlog/references/onboarding.md`. Branch model: read `src/config/git-workflow.json`; apply `.claude/rules/git-workflow.md` § Mode-aware branch gate. The **user** confirms success — do not claim done without their test.
 
-**Target:** GitHub = CI gate only (`ci.yml` on every PR, push to `develop` and a weekly full run; rulesets per mode table below; **no** deploy workflow; **no** `CLOUDFLARE_API_TOKEN` secret). Cloudflare Workers Builds = sole deploy path (`main` → production; per-branch previews — required for Model C, optional in A; `develop` → stable staging preview in A/B). Same Supabase project for preview and production.
+**Target:** GitHub = CI gate only (`ci.yml` on every PR, push to `develop` and a nightly full run; no required repo settings, `.claude/rules/git-workflow.md` § Guarding `main`; **no** deploy workflow; **no** `CLOUDFLARE_API_TOKEN` secret). Cloudflare Workers Builds = sole deploy path (`main` → production; per-branch previews — required for Model C, optional in A; `develop` → stable staging preview in A/B). Same Supabase project for preview and production.
 
 **Discover first (ask the user when unknown):**
 
@@ -27,21 +27,11 @@ For coding agents completing the **"Put your app online (Cloudflare hosting)"** 
 - Production custom domain (optional) with DNS on Cloudflare.
 - Any old Cloudflare **Pages** project to retire once the Worker serves the domain.
 - All build-time `VITE_*` keys (from `.env`): at minimum `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`.
-- On the fork, the CI check is job name `test`. Find its `integration_id` with `gh api repos/OWNER/REPO/rulesets` (classic branch protection returns 404 — use the rulesets API).
 
 **Implement (fork commits):**
 
 1. `wrangler.jsonc` — set `name`; `compatibility_date` today; `workers_dev: true`; `preview_urls: true`; `assets.directory: "./dist"`; `assets.not_found_handling: "single-page-application"`; add `account_id`; add `routes: [{ "pattern": "<domain>", "custom_domain": true }]` only when using a custom domain. Do **not** set `pages_build_output_dir`. Remove a `public/_redirects` SPA rule if present (conflicts with `not_found_handling` → `Infinite loop detected`).
-2. GitHub — delete any `deploy-cloudflare-*.yml`; keep `ci.yml` with `main` + `develop` triggers. Configure rulesets per `.claude/rules/git-workflow.md` § Mode behavior table (rows **`main` ruleset** / **`develop` ruleset**); summary:
-
-| Branch / rule | Model A (`model-a`) | Model B (`model-b`) | Model C (`model-c`, default) |
-|---------------|---------------------|---------------------|------------------------------|
-| `develop` `pull_request` | Required | **Absent** (direct push) | — (no `develop`) |
-| `develop` `required_status_checks` (`test`) | Yes | Yes | — |
-| `develop` `non_fast_forward` + `deletion` | Yes | Yes | — |
-| `main` | **`deletion` + `non_fast_forward` only** | Same | `pull_request` (squash) + required `test` and `pr-title` + `non_fast_forward` + `deletion`; no bypass |
-
-   Model A: squash merge for `feature/*` PRs. Model B: **staging may deploy on push before CI `test` is green** — production still promote-gated. On `main`: promote workflow's `GITHUB_TOKEN` can ff with no PAT/bypass.
+2. GitHub — delete any `deploy-cloudflare-*.yml`; keep `ci.yml` with `main` + `develop` triggers. No GitHub settings are needed (`.claude/rules/git-workflow.md` § Guarding `main`). Model B: **staging may deploy on push before CI `test` is green**; production is still promote-gated.
 3. `package.json` already has `deploy` and `preview:worker` scripts and `wrangler` as a devDependency — no change needed.
 
 **Dashboard hand-off (agent usually cannot do via API — Workers Builds needs a user API token, not wrangler OAuth):** give the user exact click-path → Cloudflare → **Workers & Pages → Create → Workers → Connect to Git** → Production branch `main`; Build command `pnpm install && pnpm run build`; Deploy command `npx wrangler deploy`; **Root directory EMPTY** (a stale value causes `root directory not found`); Build variables `CLOUDFLARE_ACCOUNT_ID`, plus every `VITE_*` the app needs; **do NOT set `NODE_VERSION`** — `.node-version` is the Node SSOT and a dashboard `NODE_VERSION` overrides it (stale `NODE_VERSION=20` breaks wrangler 4; `preinstall` fails fast with a fix hint); enable **non-production branch builds** for `develop` (stable staging) and optional per-`feature/*` previews.

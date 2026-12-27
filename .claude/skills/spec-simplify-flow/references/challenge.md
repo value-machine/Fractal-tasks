@@ -1,6 +1,6 @@
 # Challenge — lenses for simplifying one flow
 
-Read by [`spec-simplify-flow`](../SKILL.md) § Steps 2–5, which is the procedure. Inside the loop only the stop list stops the work; the option pick is the owner's only when they called the skill directly.
+Read by [`spec-simplify-flow`](../SKILL.md) § Steps 2–5, which is the procedure. Inside the loop only the stop list stops the work; the direction pick follows [`spec-ideate-directions`](../../spec-ideate-directions/SKILL.md).
 
 Simplify before optimizing, in this order: remove → merge → reorder → automate or default → refactor → add new code (last resort). Never code-golf: linear readability beats brevity. Look at the flow and at the code behind it in the same pass, unless the owner scoped it to one.
 
@@ -20,9 +20,9 @@ Data flow (shape changes and transformation chains that can be consolidated) · 
 
 Tag each finding: `[prune]`, `[flatten]`, `[consolidate]`, `[inline]`, `[replace-with-standard]`, `[keep]`.
 
-## Options
+## Directions
 
-Lightest first: **Trim** (minimal edits, small reduction) → **Streamline** (moderate edits, meaningful reduction) → **Reframe** (strongest simplification) → **Replace flow** only when the first three cannot meet the goal. Each option states: steps before → after, code complexity before → after, what is removed or merged or defaulted, the risk, the scope, and why it serves the user's goal better.
+Devised by [`spec-ideate-directions`](../../spec-ideate-directions/SKILL.md), not here: the shallowest direction that removes the cause first, one step deeper each time, and replacing the whole flow only as its deepest link, when that is sensible. This file adds what a flow direction states inside that skill's fields: steps before → after, code complexity before → after, what is removed or merged or defaulted, the risk, the scope, and why it serves the user's goal better.
 
 ## Limits
 

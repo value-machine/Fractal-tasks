@@ -15,7 +15,7 @@
  * changing anything, the turn ends (Claude Code's 8-continuation cap is the outer bound).
  *
  * The tsc invocation is read from package.json `scripts["type-check"]` (SSOT) and run with the
- * TypeScript binary through `node`, so Windows needs no `pnpm` / `.cmd` shim.
+ * TypeScript binary it names through `node`, so Windows needs no `pnpm` / `.cmd` shim.
  *
  * Contract: exit 0 always; JSON `{decision: "block", reason}` on stdout to continue the turn.
  * Fails open: missing git, node_modules or script → allow the stop.
@@ -80,6 +80,31 @@ function fingerprintTree(root, relevantPaths, runGit) {
 }
 
 /**
+ * Turns the `type-check` script into a binary + args run through `node`. Accepts
+ * `node <path/to/bin/tsc> …` (the script names the TypeScript binary explicitly because two
+ * TypeScript versions share the `tsc` bin name) and the plain `tsc …` form.
+ * @param {unknown} script package.json `scripts["type-check"]`
+ * @param {string} root repo root
+ * @param {(file: string) => boolean} [exists]
+ * @returns {{bin: string, args: string[]} | null} null when the script is not a runnable tsc call
+ */
+function resolveTypeCheckCommand(script, root, exists = fs.existsSync) {
+  const words = typeof script === "string" ? script.trim().split(/\s+/) : [];
+  let bin;
+  let args;
+  if (words[0] === "node" && words[1]) {
+    bin = path.resolve(root, words[1]);
+    args = words.slice(2);
+  } else if (words[0] === "tsc") {
+    bin = path.join(root, "node_modules", "typescript", "bin", "tsc");
+    args = words.slice(1);
+  } else {
+    return null;
+  }
+  return exists(bin) ? { bin, args } : null;
+}
+
+/**
  * @param {string} root
  * @returns {{status: number | null, output: string} | null} null when tsc can't be run
  */
@@ -92,10 +117,9 @@ function defaultRunTypeCheck(root) {
   } catch {
     return null;
   }
-  const words = typeof script === "string" ? script.trim().split(/\s+/) : [];
-  const tscBin = path.join(root, "node_modules", "typescript", "bin", "tsc");
-  if (words[0] !== "tsc" || !fs.existsSync(tscBin)) return null;
-  const res = spawnSync(process.execPath, [tscBin, ...words.slice(1)], {
+  const command = resolveTypeCheckCommand(script, root);
+  if (!command) return null;
+  const res = spawnSync(process.execPath, [command.bin, ...command.args], {
     cwd: root,
     encoding: "utf8",
     timeout: TSC_TIMEOUT_MS,
@@ -191,4 +215,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { parseChangedPaths, formatReason, run };
+module.exports = { parseChangedPaths, formatReason, resolveTypeCheckCommand, run };

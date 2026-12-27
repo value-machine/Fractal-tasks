@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import type { GoalNodeDetail } from "@/features/goal-tree/types/goalTree.types";
 import { GoalNodeFacts, GoalNodeFrame } from "@/features/goal-tree/components/GoalNodeFrame";
@@ -13,11 +14,19 @@ const linkClassName = "text-sm text-primary no-underline hover:underline";
  * One task as a card: what it is and what to do. Where it sits and what it splits into show as
  * the threads around the card; everything else is disclosed under "More about this task".
  */
-export const GoalNodeDetailView = ({ detail }: { detail: GoalNodeDetail }) => {
+export const GoalNodeDetailView = ({
+  detail,
+  action,
+}: {
+  detail: GoalNodeDetail;
+  /** What the person can do with the task from here, under its main text. */
+  action?: ReactNode;
+}) => {
   const id = encodeURIComponent(detail.node.id);
   return (
     <>
       <GoalNodeFrame node={detail.node} />
+      {action && <div className="mt-5">{action}</div>}
       <details className="group mt-6 border-t pt-4">
         <summary className="cursor-pointer text-sm font-semibold text-muted-foreground select-none hover:text-foreground">
           More about this task

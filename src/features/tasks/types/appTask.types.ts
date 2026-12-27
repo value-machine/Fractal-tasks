@@ -20,6 +20,12 @@ export interface AppTask {
   outcome?: string;
 }
 
+/** The backlog's two lists: open work (app-tasks.json) and the completion archive. */
+export interface TaskLists {
+  active: AppTask[];
+  archive: AppTask[];
+}
+
 export type SaveFeedback = "idle" | "saving" | "saved" | "archived" | "restored" | "error";
 
 /** Background text autosave — subtle UI only (not the main snackbar). */

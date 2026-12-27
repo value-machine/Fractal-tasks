@@ -34,7 +34,7 @@ Updated: <ISO date>
 At size XS the lap has no `BRIEF.md`; the brief is the first Closed row (xs-fast-lane D1). Product choices follow as their own rows.
 
 ```markdown
-| D1 | brief | closed | Building: <in scope>. Not: <top non-goal>. Size: XS. | loop-refine | Success check: <one falsifiable sentence> · Owner test: <app: what to try | none: why> · Edge: <feature area> — <ride / new> |
+| D1 | brief | closed | Building: <in scope>. Not: <top non-goal>. Size: XS. | loop-refine | Success check: <one falsifiable sentence> · Owner test: <app: what to try | none: why> · Edge: <feature area> — <ride / new> · Research: rung 1, no signal |
 ```
 
 `loop-plan` appends the XS plan under the tables, as `BRIEF.md` § Plan holds it at S (xs-fast-lane D2):
@@ -53,5 +53,6 @@ Acceptance test: <path or manual script>
 - **source** — which loop skill wrote the row (`loop-refine` | `loop-plan` | `loop-build`). With the away switch on (`agent-behavior` § When to ask), ties close as `agent-pick`; stop-list items park the lap as an Open row until the owner answers.
 - **Anti-dup** — before asking, scan **Closed** + **Open**; skip any topic already decided or currently open awaiting answer.
 - **Clear winner** — append to **Closed** with note `clear-winner`; do not ask.
+- **Alternatives** — a row names the alternatives that were weighed, by label (`considered: A, B`), which shows the enumeration happened. It gives the reason for the choice, never a verdict on the others: no row says an alternative "cannot" or "must not" be done, and no row is cited later as a reason to refuse one. For directions only the owner's pick and his words are recorded ([`directions-card.md`](../../spec-ideate-directions/references/directions-card.md) § What is recorded) (research-ideate D7).
 - **Tie** — add **Open** row, ask once ([`asking.md`](asking.md)), then move to **Closed**.
 - **Fold before merge** — each Closed row that governs future work is written into its home (feature `README.md`, vision, or rule) by `loop-build`; the PR diff then shows the decision lines `loop-verdict` lists for the owner.

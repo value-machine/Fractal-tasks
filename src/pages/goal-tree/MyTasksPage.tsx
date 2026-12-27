@@ -3,6 +3,11 @@ import { Link } from "react-router-dom";
 import { useAuthContext } from "@/shared/context/AuthContext";
 import { PageLoadingState } from "@/components/common/PageLoadingState";
 import { SegmentedControl } from "@/components/common/SegmentedControl";
+import { OpenInAgent, OpenInAgentButton } from "@/features/agent-context/components/OpenInAgent";
+import {
+  myTasksHandoffPrompt,
+  taskHandoffPrompt,
+} from "@/features/agent-context/services/agentHandoffPrompt";
 import { SignInPanel } from "@/features/auth/components/SignInPanel";
 import { GoalPrivatePill } from "@/features/goal-tree/components/GoalPills";
 import { GoalQueryState } from "@/features/goal-tree/components/GoalQueryState";
@@ -38,7 +43,16 @@ const GoalSection = ({ group }: { group: MyStepGroup }) => (
     </h2>
     <div className="grid gap-2.5">
       {group.steps.map((step) => (
-        <GoalRow key={step.id} item={{ ...step, why: describeMyStep(step) }} />
+        <div key={step.id} className="grid gap-1.5 sm:grid-cols-[1fr_auto] sm:items-center">
+          <GoalRow item={{ ...step, why: describeMyStep(step) }} />
+          <div className="justify-self-end">
+            <OpenInAgentButton
+              prompt={taskHandoffPrompt(step)}
+              about={step.title}
+              variant="ghost"
+            />
+          </div>
+        </div>
       ))}
     </div>
   </section>
@@ -50,6 +64,12 @@ const MyStepList = ({ steps }: { steps: GoalMyStep[] }) => {
   const groups = groupMySteps(steps, filter);
   return (
     <>
+      {steps.length > 0 && (
+        <div className="mb-5 grid gap-1.5">
+          <p className="text-sm text-muted-foreground">Let your agent clean up what is outdated:</p>
+          <OpenInAgent prompt={myTasksHandoffPrompt()} />
+        </div>
+      )}
       <div className="mb-5">
         <SegmentedControl<GoalMyStepFilter>
           options={FILTERS.map((f) => ({ ...f, label: `${f.label} ${counts[f.value]}` }))}

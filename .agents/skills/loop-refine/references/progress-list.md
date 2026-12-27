@@ -12,7 +12,7 @@ Use the host's task tool (Claude Code: `TaskCreate` / `TaskUpdate`; Cursor: the 
 4. Size it (step 8)
 5. Check the brief is ready (step 9)
 
-Step 1 makes the list and needs no item. Add a conditional item only when its condition comes true (hosts that can't insert put it at the end): `Pick one piece` (step 2 finds a bundle), `Reproduce the bug` (step 3), `Settle open questions` (step 6 has a question left).
+Step 1 makes the list and needs no item. Add a conditional item only when its condition comes true (hosts that can't insert put it at the end): `Pick one piece` (step 2 finds a bundle), `Reproduce the bug` (step 2, research at the spot), `Settle open questions` (step 6 has a question left).
 
 ## Keep it true
 
