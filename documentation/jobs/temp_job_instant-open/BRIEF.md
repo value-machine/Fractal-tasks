@@ -22,6 +22,8 @@ app — in the preview, open My tasks, click a task: title and action are there 
 - Will NOT touch: the zoom view's engine and threads; stale times.
 
 ## Edges
+Added while building: `src/shared/utils/whenIdle.ts` (one new helper for the background load).
+
 | Feature area | Loop today | Hook point | Ride / new |
 |---|---|---|---|
 | `goal-tree` | row click → `/nodes/:id` → `useGoalNode` fetches → `GoalQueryState` shows loading until it answers | `placeholderData` on `useGoalNode`; `GoalNodeDetailView` | ride |
@@ -43,6 +45,21 @@ Chromium in a cloud container against production, signed out, 2026-12-27, from `
 
 Where a click's time goes: page chunks (first click only) 100 ms in the trace, up to about 0.5 s in the runs; then a CORS preflight, 200–410 ms, before each new task URL; then the request itself, about 235–405 ms. Task and neighbourhood requests run in parallel; the card does not wait for the neighbourhood on a fresh open. No cold start was seen in these runs.
 Not measured: signed-in requests. In code each adds a Supabase Auth check in the function (`apiViewerId`), so signed-in waits are likely longer. The function logs were not readable (permission denied).
+
+## Measurements (after)
+Production build of this branch served locally in the same container, against the same live data, signed out, 2026-12-27, desktop (1280 px) and phone (390 px) widths:
+
+| Step | Before | After |
+|---|---|---|
+| Click → title, first task | 771–835 ms | 35 / 23 ms |
+| Click → title, next task | 485–792 ms | 9 / 9 ms |
+| Top-left arrow → list | 818–1339 ms (went to all goals) | 61 / 56 ms (goes to the list) |
+| Browser back → list | 16–18 ms | 11 / 11 ms |
+| Everything under "More" in | with the title | 462 / 493 ms after the title |
+
+No page code is requested on a click. Local serving makes page code load faster than on Cloudflare; the task data came over the network both times. Not measured: signed in.
+
+All plan steps done.
 
 ## Foundation signals
 - Pre-existing, not in this lap: the query cache is cleared only by the app's own sign-out; a session that ends another way leaves cached rows, and the `goal-tree` keys other than `my-tasks` are not scoped by user → the orchestrator adds it to the backlog as its own task.
