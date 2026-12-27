@@ -8,7 +8,7 @@ A lesson is guidance a blank capable model would **not** already apply, saved wh
 
 - **Manual** (`/learn`, "retrospective", "sharpen rules"): **blocking, in this turn.** Do not wait for green CI, a code fix or the next verdict. If a commit or push is also in flight, persist the lesson before `git commit`. A long CI log or a red check in the same message is not a reason to skip it, and fixing the check does not complete `/learn`.
 - **Proactive** (three or more failed attempts, a critical CI fix, a non-obvious repo discovery): only once the owner confirms the debugging is resolved, never as the main activity beside an active `spec-debug-runtime`. These two limits do not apply to a manual run.
-- **Loop:** `loop-verdict` runs it on any non-Pass verdict with the plan's mistake signals; each lesson is one yes/no in chat and is committed to the same PR only after a yes; a declined one becomes a backlog task (merge-is-pass D3).
+- **Loop:** `loop-verdict` runs it on any non-Pass verdict with the plan's mistake signals; each lesson is one yes/no decision (`agent-behavior` rule § Protected Files) and is committed to the same PR only after a yes; a declined one becomes a backlog task (merge-is-pass D3).
 
 **Mistake signal** (written into the plan's Notes during development by `loop-build` or `spec-debug-runtime` whenever the agent was corrected, reverted or repeated a failure): `request → wrong action → fix → lesson → add | narrow | delete | enforce`.
 

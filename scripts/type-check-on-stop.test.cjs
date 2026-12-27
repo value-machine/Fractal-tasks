@@ -1,6 +1,7 @@
 const { describe, test } = require("node:test");
 const assert = require("node:assert/strict");
-const { parseChangedPaths, run } = require("./type-check-on-stop.cjs");
+const path = require("node:path");
+const { parseChangedPaths, resolveTypeCheckCommand, run } = require("./type-check-on-stop.cjs");
 
 const hookInput = JSON.stringify({
   hook_event_name: "Stop",
@@ -111,5 +112,26 @@ describe("type-check-on-stop", () => {
       "src/new.ts",
       "src/b.tsx",
     ]);
+  });
+
+  test("should run the named binary when the script calls it through node", () => {
+    const script = "node node_modules/typescript7/bin/tsc --noEmit --project tsconfig.app.json";
+    assert.deepEqual(resolveTypeCheckCommand(script, "/repo", () => true), {
+      bin: path.resolve("/repo", "node_modules/typescript7/bin/tsc"),
+      args: ["--noEmit", "--project", "tsconfig.app.json"],
+    });
+  });
+
+  test("should resolve the typescript package binary when the script is plain tsc", () => {
+    assert.deepEqual(resolveTypeCheckCommand("tsc --noEmit", "/repo", () => true), {
+      bin: path.join("/repo", "node_modules", "typescript", "bin", "tsc"),
+      args: ["--noEmit"],
+    });
+  });
+
+  test("should return null when the binary is missing or the script is not a tsc call", () => {
+    assert.equal(resolveTypeCheckCommand("node missing/tsc", "/repo", () => false), null);
+    assert.equal(resolveTypeCheckCommand("vitest run", "/repo", () => true), null);
+    assert.equal(resolveTypeCheckCommand(undefined, "/repo", () => true), null);
   });
 });

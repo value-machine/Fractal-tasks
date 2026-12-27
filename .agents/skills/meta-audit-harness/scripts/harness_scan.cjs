@@ -247,50 +247,46 @@ function globSimple(pattern) {
   return out;
 }
 
-function main() {
-  const manifestArg = process.argv[2];
-  const manifest = loadManifest(manifestArg || DEFAULT_MANIFEST);
-  const ruleFiles = collectRuleFiles();
-  const ruleFacts = [];
-  let alwaysOnLines = 0;
-  let alwaysOnBytes = 0;
-
-  for (const rulePath of ruleFiles) {
-    const rel = toPosix(path.relative(ROOT, rulePath));
-    const fm = parseFrontmatter(rulePath);
+/** Size facts per rule file, and the always-on total the budget applies to. */
+function collectRuleFacts() {
+  const rules = [];
+  let lineCountSum = 0;
+  let byteCountSum = 0;
+  for (const rulePath of collectRuleFiles()) {
     const lines = lineCount(rulePath);
     const bytes = Buffer.byteLength(fs.readFileSync(rulePath, "utf8"), "utf8");
-    if (fm.alwaysOn) {
-      alwaysOnLines += lines;
-      alwaysOnBytes += bytes;
+    const { alwaysOn } = parseFrontmatter(rulePath);
+    if (alwaysOn) {
+      lineCountSum += lines;
+      byteCountSum += bytes;
     }
-    ruleFacts.push({
-      file: rel,
-      lines,
-      bytes,
-      alwaysOn: fm.alwaysOn,
-    });
+    rules.push({ file: toPosix(path.relative(ROOT, rulePath)), lines, bytes, alwaysOn });
   }
+  return { rules, alwaysOnLines: lineCountSum, alwaysOnBytes: byteCountSum };
+}
 
-  const reachable = walkFromRoots(manifest.roots);
+/** Domain files no root reaches through references. */
+function findOrphans(domainGlobs, reachable) {
   const domainFiles = new Set();
-  for (const pattern of manifest.domain_globs) {
+  for (const pattern of domainGlobs) {
     for (const file of globSimple(pattern)) {
       domainFiles.add(toPosix(path.relative(ROOT, file)));
     }
   }
-  const orphans = [...domainFiles].filter((f) => !reachable.has(f));
+  return [...domainFiles].filter((f) => !reachable.has(f)).sort();
+}
 
-  const missingRefs = [];
-  for (const rel of reachable) {
-    const abs = path.join(ROOT, rel);
-    missingRefs.push(...scanRefs(abs));
-  }
+function main() {
+  const manifestPath = process.argv[2] || DEFAULT_MANIFEST;
+  const manifest = loadManifest(manifestPath);
+  const { rules, alwaysOnLines, alwaysOnBytes } = collectRuleFacts();
+  const reachable = walkFromRoots(manifest.roots);
+  const missingRefs = [...reachable].flatMap((rel) => scanRefs(path.join(ROOT, rel)));
 
   const report = {
     generatedAt: new Date().toISOString(),
-    manifest: manifestArg || DEFAULT_MANIFEST,
-    rules: ruleFacts,
+    manifest: manifestPath,
+    rules,
     alwaysOn: {
       lineCount: alwaysOnLines,
       byteCount: alwaysOnBytes,
@@ -299,11 +295,10 @@ function main() {
     },
     missingRefs,
     reachableCount: reachable.size,
-    orphanCandidates: orphans.sort(),
+    orphanCandidates: findOrphans(manifest.domain_globs, reachable),
   };
 
-  const json = JSON.stringify(report, null, 2);
-  process.stdout.write(`${json}\n`);
+  process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
   process.exit(0);
 }
 

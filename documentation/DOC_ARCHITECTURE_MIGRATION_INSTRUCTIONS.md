@@ -174,21 +174,20 @@ module.exports = {
 ```json
 {
   "compilerOptions": {
-    "baseUrl": ".",
     "paths": {
-      "@/*": ["src/*"],
-      "@/components/*": ["src/components/*"],
-      "@/pages/*": ["src/pages/*"],
-      "@/hooks/*": ["src/shared/hooks/*"],
-      "@/services/*": ["src/shared/services/*"],
-      "@/utils/*": ["src/shared/utils/*"],
-      "@/types/*": ["src/shared/types/*"],
-      "@/config/*": ["src/config/*"],
-      "@/context/*": ["src/shared/context/*"],
-      "@/theme/*": ["src/shared/theme/*"],
-      "@/routes/*": ["src/routes/*"],
-      "@/lib/*": ["src/lib/*"],
-      "@/ai-capabilities/*": ["src/ai-capabilities/*"]
+      "@/*": ["./src/*"],
+      "@/components/*": ["./src/components/*"],
+      "@/pages/*": ["./src/pages/*"],
+      "@/hooks/*": ["./src/shared/hooks/*"],
+      "@/services/*": ["./src/shared/services/*"],
+      "@/utils/*": ["./src/shared/utils/*"],
+      "@/types/*": ["./src/shared/types/*"],
+      "@/config/*": ["./src/config/*"],
+      "@/context/*": ["./src/shared/context/*"],
+      "@/theme/*": ["./src/shared/theme/*"],
+      "@/routes/*": ["./src/routes/*"],
+      "@/lib/*": ["./src/lib/*"],
+      "@/ai-capabilities/*": ["./src/ai-capabilities/*"]
     }
   }
 }
@@ -196,7 +195,7 @@ module.exports = {
 
 **Process:**
 1. Open target repository's `tsconfig.json`
-2. Add `baseUrl: "."` if not present
+2. Do not add `baseUrl` (removed in TypeScript 7); every `paths` target starts with `./`
 3. Add `paths` object with aliases matching target repository structure
 4. Adjust paths to match actual folder locations (e.g., if hooks are in `src/hooks` instead of `src/shared/hooks`, update accordingly)
 
@@ -348,7 +347,7 @@ If target repo doesn't have `src/shared/`:
 
 ### Issue: Path Aliases Not Resolving
 **Solution:** 
-1. Verify `tsconfig.json` has correct `baseUrl` and `paths`
+1. Verify `tsconfig.json` has correct `paths` (targets start with `./`; no `baseUrl`)
 2. Verify `vite.config.ts` (or build config) has path alias plugin
 3. Restart IDE/TypeScript server
 

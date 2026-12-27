@@ -41,7 +41,7 @@ This guide points you to the canonical process documents. Follow these links for
 | Architecture | `pnpm arch:check:ci` |
 | Build | `pnpm build` |
 
-CI runs these on every push to `develop` and every PR targeting `main` or `develop`; Vitest runs only the tests related to the changed files, and the full suite runs weekly (`documentation/DOC_AGENT_WORKFLOW_LAYERS.md` § CI test scope). The **authoritative gate** is the green CI `test` job where work lands (§ Mode behavior table → **how work lands**: the PR to `main` under C, `develop` under A/B). Under C, the `pr-title` check also gates the PR.
+CI runs these on every push to `develop` and every PR targeting `main` or `develop`; Vitest runs only the tests related to the changed files, and the full suite runs nightly (`documentation/DOC_AGENT_WORKFLOW_LAYERS.md` § CI test scope). The **authoritative gate** is the green CI `test` job where work lands (§ Mode behavior table → **how work lands**: the PR to `main` under C, `develop` under A/B). Under C, the `pr-title` check also gates the PR.
 
 ## How to write tests
 
@@ -63,7 +63,7 @@ No automated migrator. Manual steps:
 **Between A and B:**
 
 1. Finish or close open `feature/*` PRs (merge to `develop` or abandon).
-2. Update the GitHub `develop` ruleset to the target column of § Mode behavior table → **`develop` ruleset**.
+2. If the repo has an optional `develop` ruleset, match it to the target column of § Mode behavior table → **`develop` guard** (nothing requires one).
 3. Set `"mode"` in `src/config/git-workflow.json` to `model-a` or `model-b`.
 4. `git switch develop && git pull origin develop` (or create a fresh `feature/*` if switching to Model A).
 5. Confirm agents read the new mode (`pnpm validate:git-workflow`).
@@ -72,13 +72,13 @@ No automated migrator. Manual steps:
 
 1. Sweep stranded work: commit or shelve local changes on `develop`; retarget or close PRs based on `develop` (`gh pr list --base develop`); list unmerged `feature/*` branches.
 2. Promote `develop` to `main` one last time (A/B flow).
-3. **Before any C merge:** set the `main` ruleset per the table (PR + required `test` and `pr-title`, no bypass, no required approvals), squash-only merges with PR title as commit message, auto-delete head branches, allow auto-merge, and allow GitHub Actions to create pull requests.
+3. Nothing to set on GitHub: the agent guards `main` (`.claude/rules/git-workflow.md` § Guarding `main`). `pnpm setup:github` is optional, from a local admin session. For release PRs, GitHub Actions must be allowed to create pull requests; where it isn't, release-please's PR step fails and the release waits (the app still ships).
 4. Cloudflare: production branch `main`; previews on all branches; `develop` no longer staging. Check the Supabase redirect wildcard covers previews.
 5. On a branch off `main`: fold `CHANGELOG.md` `[Unreleased]` into the next version, bump `package.json` to match, set `"mode": "model-c"`, open a `feat:` PR. This one PR to `main` while the config still says A/B is allowed once, for the cutover.
 6. After merge, **the user** tags that commit (`vX.Y.Z`) and creates a GitHub release so release-please has a baseline.
-7. Wait at least a week, then remove the `develop` ruleset and delete `develop`.
+7. Wait at least a week, then delete `develop` (and its ruleset, if one was set).
 
-**Rolling back C → A/B:** set the mode back via a PR; relax the `main` ruleset to deletion + non_fast_forward; recreate `develop` from `main` (or, inside the waiting week, heal it with `git merge origin/main` per `.agents/skills/loop-ship/references/modes-ab.md` § Ancestor failure); restore the `develop` ruleset and Cloudflare staging; resume promote.
+**Rolling back C → A/B:** set the mode back via a PR; relax any `main` ruleset to deletion + non_fast_forward; recreate `develop` from `main` (or, inside the waiting week, heal it with `git merge origin/main` per `.agents/skills/loop-ship/references/modes-ab.md` § Ancestor failure); restore Cloudflare staging; resume promote.
 
 ## Finding Authoritative Rules
 
