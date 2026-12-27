@@ -24,7 +24,7 @@ Pages (thin): `src/pages/goal-tree/` — `/` (roots), `/nodes/:id` (the zoom vie
 ## Decisions
 
 - The tree is the home route.
-- Read-only by design: no mutations, so no optimistic-update code.
+- Read-only by design: no mutations, so no optimistic-update code. "Add a task" on My tasks keeps to this: it opens the person's agent, which adds the task through MCP (owner decision 2026-12-27: "read only is ok", rules unchanged; `src/features/agent-context/`).
 - The home page hint (`AgentHint`) shows the plain connector link (`usePointAtConnectorUrl`) and links to `/agents` ("Connect your agent"); agents log in through it (`src/features/agent-login/`).
 - Prototype zoom animations and hash routes were not ported; React Router paths replace them.
 - Adoptions (`adopt_roots`) need no UI of their own: an adopted root disappears from the roots list and shows under its new parent, and its event reads "placed it under a bigger goal".

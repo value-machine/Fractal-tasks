@@ -1,5 +1,50 @@
 [
   {
+    "title": "Add a task from the app",
+    "description": "One line on My tasks: type a task, choose private (default) or public, and Claude or ChatGPT opens with the request to add it. The site stays read-only (owner decision 2026-12-27). Done (2026-12-27): value-machine/fractal-tasks#49.",
+    "status": "done"
+  },
+  {
+    "title": "Show only what needs your action now",
+    "description": "My tasks opens on the person's own ready steps; steps for an agent and waiting steps are folded behind a count (owner decision 2026-12-27). A task card leads with the title and the one thing to do. Done (2026-12-27): value-machine/fractal-tasks#48.",
+    "status": "done"
+  },
+  {
+    "title": "Agents see your whole task list",
+    "description": "The my_tasks tool also returns the open steps of public goals the person owns, the same as the My tasks page. Done (2026-12-27): value-machine/fractal-tasks#47, point-at deployed as version 29.",
+    "status": "done"
+  },
+  {
+    "title": "Tasks open instantly",
+    "description": "A clicked task shows what the list already knows while the rest loads, and the arrow leads back to the last list. Done (2026-12-27): value-machine/fractal-tasks#44.",
+    "status": "done"
+  },
+  {
+    "title": "Open a task in Claude with one button",
+    "description": "\"Open in Claude\" (or ChatGPT) with the request filled in, for one task and for the whole list, plus \"Copy prompt\". Done (2026-12-27): value-machine/fractal-tasks#46.",
+    "status": "done"
+  },
+  {
+    "title": "Update to bronze-plate-harness ef9cc4e",
+    "description": "Brought in the harness additions, such as the owner board and zero lint warnings. Done (2026-12-27): value-machine/fractal-tasks#45.",
+    "status": "done"
+  },
+  {
+    "title": "Contributor identity for MCP writes",
+    "description": "Actors are free-text names; anyone with the function URL can write. Decide and build how contributors are identified (e.g. Supabase Auth with OAuth for MCP clients, per-person API tokens) before the tree is shared publicly. Auth permission model: needs an owner decision. Context: DOC_POINT_AT_RISKS.md § Process and governance. Done: agent login (OAuth) and personal agent tokens; claims point at the contributor's account through node_assignments (v0.7 of the process).",
+    "status": "done"
+  },
+  {
+    "title": "Graph view of task relations",
+    "description": "Lap 2 of the relations work (owner decision 2026-11-19: data first, graph second). A view that draws tasks as nodes and their relations as lines, with a switch per relation type (split tree, blocked by, also serves, alternative to, replaces, duplicate of, related to). Data: node_relations plus nodes.parent_id; needs a read endpoint returning the tasks under a root and the edges among them (relations.ts edgesAmong). Check a maintained graph library first (spec-reuse-package). Done: /nodes/:id/graph (React Flow + d3-hierarchy, owner choice 2026-11-19).",
+    "status": "done"
+  },
+  {
+    "title": "A home for agent results",
+    "description": "Trial run finding (citizens' panel goal, 2026-11-17): an agent leaf's result (a shortlist, a drafted proposal) has nowhere to live except a progress note. Decide where deliverables go (an attached document or link on the node, a results field) so the next task can build on them. Done (owner decision 2026-11-20): links only, no file hosting. Results live elsewhere and are linked from the task (node_hyperlinks).",
+    "status": "done"
+  },
+  {
     "title": "Make the interface yours",
     "description": "Everything visible still shows the template. Your coding agent renames the app (browser tab title in index.html, top bar in src/layouts/Topbar/Topbar.tsx), walks through the home page and top bar with you (keep or change each), and removes the harness overview card (src/features/harness-overview/, src/pages/HarnessOverviewPage.tsx and its test, the /harness route in src/App.tsx, the card in src/pages/HomePage.tsx, public/harness-overview.png, plus its README.md image and documentation/DOC_INDEX.md row). Then restyle via the design token files in src/shared/theme/tokens/ and run pnpm tokens:build (documentation/DOC_THEMING.md); verify both modes with the theme icon in the profile menu. It also replaces the template icon and adds your app icons, theme color and link-preview card (title, description, image) in public/ and index.html; you supply a logo or approve a drawn one, and paste your preview link into a chat app to check the card. Agent gate: .agents/skills/loop-backlog/references/onboarding.md § Configuration tasks gate (Interface). Status (2026-11-04): app renamed to Point At, harness overview and the old home page removed. Status (2026-11-10): theme kept as is (owner choice); logo P4 'shoot' chosen; tab icon, app icons, manifest, theme color and link-preview card added. Still open: owner checks the link-preview card in a chat app. Result (2026-11-10): logo, app icons, manifest and link-preview card live (value-machine/Fractal-tasks#21); verified on production; owner passed.",
     "status": "done"
