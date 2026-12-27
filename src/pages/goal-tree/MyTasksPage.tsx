@@ -49,18 +49,24 @@ const GoalSection = ({ group }: { group: MyStepGroup }) => (
   </section>
 );
 
-/** A step the person does: only its title, everything else is on its own page. */
+/**
+ * A step the person does: only its title, everything else is on its own page.
+ * Second copy of the link card in `GoalRow`; extract it at the third.
+ */
 const StepLine = ({ step }: { step: GoalMyStep }) => (
   <Link
     to={`/nodes/${encodeURIComponent(step.id)}`}
     title={step.title}
-    className="rounded-card border bg-card px-4 py-3.5 no-underline transition-colors hover:border-primary"
+    className="block rounded-card border bg-card px-4 py-3.5 no-underline transition-colors hover:border-primary"
   >
     <span className="line-clamp-2 leading-snug font-semibold">{step.title}</span>
   </Link>
 );
 
-/** Steps that do not need the person now: one line with a count until it is opened. */
+/**
+ * Steps that do not need the person now: one line with a count until it is opened.
+ * Second copy of the quiet disclosure in `GoalNodeDetailView`; extract it at the third.
+ */
 const StepFold = ({ label, steps }: { label: string; steps: FoldedSteps }) => {
   if (steps.count === 0) return null;
   return (
@@ -82,11 +88,13 @@ const MyStepList = ({ steps }: { steps: GoalMyStep[] }) => {
   return (
     <>
       {person.length > 0 ? (
-        <div className="mb-6 grid gap-2.5">
+        <ul className="m-0 mb-6 grid list-none gap-2.5 p-0">
           {person.map((step) => (
-            <StepLine key={step.id} step={step} />
+            <li key={step.id}>
+              <StepLine step={step} />
+            </li>
           ))}
-        </div>
+        </ul>
       ) : (
         <p className="mb-6 rounded-card border-2 border-dashed p-5 text-muted-foreground">
           {steps.length === 0

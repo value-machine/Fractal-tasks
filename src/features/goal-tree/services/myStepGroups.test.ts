@@ -52,14 +52,15 @@ describe("myStepGroups", () => {
     expect(describeMyStep(claimed)).toBe("Blocked");
   });
 
-  it("should put a claimed step first and then one that holds others up when ordering", () => {
+  it("should put a claimed step first and then one that holds others up, then the longest idle when ordering", () => {
     const human = { leaf_type: "human" } as const;
     const { person } = splitMySteps([
       step("a", human),
+      step("idle", { ...human, idle_days: 9 }),
       step("b", { ...human, blocks_open: 2 }),
       step("c", { ...human, claimed_by: "Me", claimed_by_me: true }),
     ]);
-    expect(person.map((s) => s.id)).toEqual(["c", "b", "a"]);
+    expect(person.map((s) => s.id)).toEqual(["c", "b", "idle", "a"]);
   });
 
   it("should say what a step needs when it is not marked for anyone", () => {
