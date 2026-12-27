@@ -37,6 +37,24 @@ export const taskHandoffPrompt = ({ id, title, visibility }: AgentHandoffTask): 
     LIMITS,
   ].join("\n");
 
+/**
+ * Asks an agent to add one new task. Without an explicit visibility create_root makes a public
+ * goal, so the prompt always names it and has the agent say which one it became. Here a private
+ * title does travel in the link: the task does not exist yet, so there is no id to send instead.
+ */
+export const newTaskHandoffPrompt = ({ title, visibility }: Omit<AgentHandoffTask, "id">): string =>
+  [
+    `Add this as a new ${visibility} task in Point At: ${quoteTitle(title)}`,
+    "",
+    connectorLine(),
+    "1. Search first. If the same task is already there, tell me instead of adding it again.",
+    `2. Otherwise add it with create_root, with visibility "${visibility}" and my words as the title. Always pass the visibility: without it the task may become public.`,
+    "3. Do not split it or start on it yet.",
+    "4. Tell me it was added, give me its link, and say whether it is private or public.",
+    "",
+    LIMITS,
+  ].join("\n");
+
 /** Asks an agent to go through the person's whole list and clean up what is outdated. */
 export const myTasksHandoffPrompt = (): string =>
   [

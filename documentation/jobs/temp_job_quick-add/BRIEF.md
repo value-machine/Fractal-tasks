@@ -2,7 +2,7 @@
 
 Task: Add a task from the app · Lap: temp_job_quick-add · Harness: v0.44.0
 
-**HELD.** Build starts only when the orchestrator says `open-in-agent` has landed. Route B chosen (D1); route A dropped.
+**HELD.** Build starts only when the orchestrator says `action-first` has landed (it rewrites `MyTasksPage.tsx`). `open-in-agent` landed in #46. Route B chosen (D1); route A dropped.
 
 ## Problem
 A signed-in person has no way to add a task from My tasks: the page only says "Ask your agent to create a goal".
@@ -25,9 +25,9 @@ app — add a line on `/me` in the preview, on a phone and on a desktop.
 |---|---|---|---|
 | `src/pages/goal-tree/MyTasksPage.tsx` | `/me` → `useMyTasks` → list of steps grouped by goal | above the list, signed in only | ride |
 | `goal-tree` README | records "Read-only by design" | one line on the form | ride |
-| `open-in-agent` lap's code | Not found on `main` | its link builder, prompt and platform preference | ride — must land first; no second copy |
+| `agent-context` (hand-off part) and README | prompt string → `OpenInAgentButton` → platform's new chat | `newTaskHandoffPrompt` in `agentHandoffPrompt.ts`; the form uses `OpenInAgentButton` | ride |
 
-Overlap with sibling laps: `action-first` also edits `MyTasksPage.tsx`; `open-in-agent` is a prerequisite.
+Overlap with sibling laps: `action-first` also edits `MyTasksPage.tsx`; it must land first.
 
 Overrun rule (skill-loop D51): a diff that touches a feature area **not** in this table stops the lap.
 
@@ -53,9 +53,9 @@ Claim check: 13 confirmed · 0 refuted · 0 unverifiable
 ## Plan
 
 Acceptance test first: a unit test on the prompt (contains the line, `create_root`, the explicit visibility, the request to state it back; quotes, newlines, `&` and `#` survive encoding) and a page test on the link.
-1. **Prompt.** Build it with `open-in-agent`'s link builder and platform preference. It says: add this as a new Point At goal with `create_root`, visibility "private" (or "public" when switched), check overlap, do not split, and tell the person afterwards whether it was added as private or public. Gate: unit test.
+1. **Prompt. Done.** Build it with `open-in-agent`'s link builder and platform preference. It says: add this as a new Point At goal with `create_root`, visibility "private" (or "public" when switched), check overlap, do not split, and tell the person afterwards whether it was added as private or public. Gate: unit test.
 2. **Form** on `/me`: the submit opens the chosen platform in the same tap, so phones don't block the window; copy says the task appears once the agent has added it, and links to `/agents` for people not connected.
-3. **Records.** One line in the `goal-tree` README. Read-only stays true, and process and vision are unchanged.
+3. **Records.** One line in the `goal-tree` README and one in the `agent-context` README (exception D7). Read-only stays true, and process and vision are unchanged.
 
 No function change and no deploy. Costs: a Claude account with the Point At connector is needed, plus at least one send and possibly a tool approval per task; the line leaves the app in a URL. **Private depends on the agent passing `visibility: "private"`; if it leaves it out, the goal is public.** A server-side guard would need a function change, so it is not in this lap.
-Assumption — unverified: how Claude's web, desktop and phone apps handle a prefilled prompt; `open-in-agent` settles it.
+Prefilled links are undocumented by the vendors (`agentPlatform.ts`), so the form also needs the "Copy prompt" fallback.
