@@ -57,7 +57,7 @@ Claim check: 10 confirmed · 0 refuted · 0 unverifiable
 
 Written on main cd41929 (v0.44.0) with D2 = A. Re-read `MyTasksPage.tsx`, `GoalNodeFrame.tsx` and `GoalRow.tsx` after updating from main: the open-in-agent lap may have added its button there.
 
-Acceptance tests (written first, failing): `src/pages/goal-tree/MyTasksPage.test.tsx`, `src/pages/goal-tree/GoalNodePage.test.tsx`. They sit in `pages/` because `goal-tree/components` is at its file budget.
+Acceptance tests (written first, failing; parked in `ACCEPTANCE_TESTS.md` until the build): `src/pages/goal-tree/MyTasksPage.test.tsx`, `src/pages/goal-tree/GoalNodePage.test.tsx`. They sit in `pages/` because `goal-tree/components` is at its file budget.
 
 Compliance: `app-code` (thin page, logic in the service), `testing`, `file-placement` (README staged with the code), `code-style` § Naming. No new package, no server state change, no protected file.
 
