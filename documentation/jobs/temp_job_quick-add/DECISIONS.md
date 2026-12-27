@@ -13,7 +13,7 @@ Updated: 2026-12-27
 | D4 | Fields | closed | Title and visibility only | loop-refine | clear-winner: "one line". Rejected: done check, labels, time or a person/agent mark; agents add those on focus |
 | D5 | Missing visibility on the new route | dropped | n/a: no new route | loop-plan | Route A only |
 | D6 | Form location | closed | Page-only UI in `src/pages/goal-tree/` | loop-plan | Mechanism. `goal-tree/components` is at its 10-file limit; same as the filter bar |
-| D7 | A private line in the link | closed | The typed line goes into the link, also when private | loop-build | Exception to "A private task's title never goes into the link" (`agent-context` README): a new task has no id to send instead, and the owner chose the prefilled line (D1). Reported to the orchestrator. Rejected: opening an empty chat and pasting the copied prompt, which is an extra step on a phone |
+| D7 | A private line in the link | closed | The typed line goes into the link, also when private | loop-build | Exception to "A private task's title never goes into the link" (`agent-context` README): a new task has no id to send instead, and the owner chose the prefilled line (D1). Accepted by the orchestrator for now, who tells the owner at the test; conditions are in the brief § In scope. Rejected: opening an empty chat and pasting the copied prompt, which is an extra step on a phone |
 
 ## Open
 

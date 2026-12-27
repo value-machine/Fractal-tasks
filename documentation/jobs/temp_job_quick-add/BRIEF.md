@@ -15,6 +15,8 @@ app — add a line on `/me` in the preview, on a phone and on a desktop.
 
 ## In scope
 - One line field with a submit button on `/me`, signed in only; a private/public switch, private preselected, always written into the prompt.
+- With private chosen, one short line near the field says the text goes to the chosen platform when it opens (condition on D7).
+- "Copy prompt" beside the button (`OpenInAgent` has it): the way to avoid the link, and the fallback if the link doesn't fill in the prompt. The typed text stays in the field after opening or copying.
 
 ## Out of scope
 - Will NOT do: adding a step under an existing goal (that is a split and needs a hypothesis, process § 6); done check, labels, links or time fields; marking the line as a human step (needs who, what, how, done-signal, process § 3.3); editing or deleting; changing visibility of existing goals — deferred.
