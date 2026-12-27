@@ -52,8 +52,8 @@ Claim check: 13 confirmed · 0 refuted · 0 unverifiable
 
 ## Plan
 
-Acceptance test first: a unit test on the prompt (contains the line, `create_root`, the explicit visibility; quotes, newlines, `&` and `#` survive encoding) and a page test on the link.
-1. **Prompt.** Build it with `open-in-agent`'s link builder and platform preference. It says: add this as a new Point At goal with `create_root`, visibility "private" (or "public" when switched), check overlap, do not split. Gate: unit test.
+Acceptance test first: a unit test on the prompt (contains the line, `create_root`, the explicit visibility, the request to state it back; quotes, newlines, `&` and `#` survive encoding) and a page test on the link.
+1. **Prompt.** Build it with `open-in-agent`'s link builder and platform preference. It says: add this as a new Point At goal with `create_root`, visibility "private" (or "public" when switched), check overlap, do not split, and tell the person afterwards whether it was added as private or public. Gate: unit test.
 2. **Form** on `/me`: the submit opens the chosen platform in the same tap, so phones don't block the window; copy says the task appears once the agent has added it, and links to `/agents` for people not connected.
 3. **Records.** One line in the `goal-tree` README. Read-only stays true, and process and vision are unchanged.
 

@@ -8,7 +8,7 @@ Updated: 2026-12-27
 | id | topic | status | choice | source | notes |
 |----|-------|--------|--------|--------|-------|
 | D1 | Who saves the line | closed | The line opens the person's agent platform, which adds it through MCP | owner (relayed by the orchestrator) | "Oh read only is ok then i think. We keep the rules for now." Rejected: the app saves it, the first write from the website |
-| D2 | Visibility in the prompt | closed | Private preselected, with a switch to public | orchestrator | Not in the owner's quoted words. Applies to this form only; the recorded public default (owner, 2026-11-23) stays for MCP. Rejected: public preselected; no preselection; reading it from the line, where a word like "public" in a title could publish it |
+| D2 | Visibility in the prompt | closed | Private preselected, with a switch to public | orchestrator | Settled by the orchestrator, not the owner, who was told. Differs from "public by default" (owner, 2026-11-23) for this entry point only. Why: public can't really be undone, private can be opened later. The agent states the visibility back. Rejected: public preselected; no preselection; reading it from the line, where a word like "public" in a title could publish it |
 | D3 | Where the line lands | closed | A new root goal | loop-refine | clear-winner. Rejected: under an existing goal, which is a split and needs a hypothesis (process § 6); a separate inbox, which is a second place for tasks |
 | D4 | Fields | closed | Title and visibility only | loop-refine | clear-winner: "one line". Rejected: done check, labels, time or a person/agent mark; agents add those on focus |
 | D5 | Missing visibility on the new route | dropped | n/a: no new route | loop-plan | Route A only |
