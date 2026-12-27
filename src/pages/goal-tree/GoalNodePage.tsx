@@ -1,8 +1,11 @@
 import { useCallback, useMemo } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import { OpenInAgent } from "@/features/agent-context/components/OpenInAgent";
+import { taskHandoffPrompt } from "@/features/agent-context/services/agentHandoffPrompt";
 import { GoalNodeDetailView } from "@/features/goal-tree/components/GoalNodeDetailView";
 import { GoalQueryState } from "@/features/goal-tree/components/GoalQueryState";
 import { useGoalNode, useMyTasks } from "@/features/goal-tree/hooks/useGoalTreeQueries";
+import { isGoalClosed } from "@/features/goal-tree/types/goalTreeLabels";
 import { TaskZoomView } from "@/features/task-explorer/components/TaskZoomView";
 import { useAuthContext } from "@/shared/context/AuthContext";
 
@@ -11,7 +14,16 @@ const TaskCard = ({ id }: { id: string }) => {
   const node = useGoalNode(id);
   return (
     <GoalQueryState query={node}>
-      {(detail) => <GoalNodeDetailView detail={detail} />}
+      {(detail) => (
+        <GoalNodeDetailView
+          detail={detail}
+          action={
+            !isGoalClosed(detail.node.status) && (
+              <OpenInAgent prompt={taskHandoffPrompt(detail.node)} />
+            )
+          }
+        />
+      )}
     </GoalQueryState>
   );
 };
