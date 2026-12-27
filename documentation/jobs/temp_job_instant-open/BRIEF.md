@@ -9,16 +9,17 @@ A person who clicks a task in a list waits about 0.5–0.8 s on a loading state 
 Clicking a task in a list shows its title and action from the list's own data while the task's request is still pending, and the full details replace it when the request answers.
 
 ## Owner test
-app — in the preview, open My tasks, click a task: title and action are there at once; "More about this task" fills in shortly after; browser back shows the list at once.
+app — in the preview, open My tasks, click a task: title and action are there at once; "More about this task" fills in shortly after; browser back and the top-left arrow both show the list at once.
 
 ## In scope
 - A task's card shows from any loaded list (My tasks, role views, search, home tiles) or from a loaded parent task, while its details load.
 - "More about this task" says it is loading instead of looking empty until the details are in.
 - The task page's code loads in the background after the first page, so the first click does not wait for it.
+- The top-left arrow on a task goes back to the list the person came from, or to all goals when the task was opened directly; its label says which (D4).
 
 ## Out of scope
 - Will NOT do: fetching on hover or touch — excluded (D2); server or CORS changes — deferred; instant first paint of a task opened by direct link (no list loaded) — deferred.
-- Will NOT touch: where the top-left arrow leads, unless D4 is answered with a change; the zoom view's engine and threads; stale times.
+- Will NOT touch: the zoom view's engine and threads; stale times.
 
 ## Edges
 | Feature area | Loop today | Hook point | Ride / new |
@@ -26,7 +27,7 @@ app — in the preview, open My tasks, click a task: title and action are there 
 | `goal-tree` | row click → `/nodes/:id` → `useGoalNode` fetches → `GoalQueryState` shows loading until it answers | `placeholderData` on `useGoalNode`; `GoalNodeDetailView` | ride |
 | `src/pages/goal-tree/GoalNodePage.tsx` | renders `TaskCard` per card on the stage | passes the placeholder flag to the card | ride |
 | `src/App.tsx` | every page is `lazy()`, nothing is preloaded | preload the task page's chunk when idle | ride |
-| `task-explorer` (only if D4 = change) | top-bar arrow always links to `/` | `ZoomTopBar` | ride |
+| `task-explorer` | top-bar arrow always links to `/` | `ZoomTopBar` takes its target and label from the page | ride |
 
 Overrun rule (skill-loop D51): a diff that touches a feature area **not** in this table stops the lap.
 
@@ -44,7 +45,7 @@ Where a click's time goes: page chunks (first click only) 100 ms in the trace, u
 Not measured: signed-in requests. In code each adds a Supabase Auth check in the function (`apiViewerId`), so signed-in waits are likely longer. The function logs were not readable (permission denied).
 
 ## Foundation signals
-- Pre-existing, not in this lap: the query cache is cleared only by the app's own sign-out; a session that ends another way leaves cached rows, and the `goal-tree` keys other than `my-tasks` are not scoped by user → Foundation task at ship.
+- Pre-existing, not in this lap: the query cache is cleared only by the app's own sign-out; a session that ends another way leaves cached rows, and the `goal-tree` keys other than `my-tasks` are not scoped by user → the orchestrator adds it to the backlog as its own task.
 - Absorbed: none
 
 ## Size
@@ -65,7 +66,8 @@ Compliance: `app-code`, `architecture` (service → hook → component → page)
 2. `useGoalNode`: `placeholderData` from that lookup. Placeholder, not `initialData`: it is never cached as the real answer and the fetch always runs. Gate: acceptance test green.
 3. `GoalNodeDetailView` gets a `loading` flag: "More about this task" shows a loading line instead of empty panels. `GoalNodePage` passes `isPlaceholderData`. Gate: component test, type-check, lint, arch.
 4. `App.tsx`: preload the task page's chunk once when the browser is idle (timer fallback where `requestIdleCallback` is missing). Gate: build, browser trace shows no chunk request on click.
-5. `goal-tree` README lines; after-measurements with the same scripts; browser check on phone and desktop widths. Gate: full tooling list.
+5. Arrow (D4): list links carry the list's path and name in the router's location state; moving between tasks in the zoom view keeps it; `GoalNodePage` hands the target and label to `TaskZoomView`, with all goals as the fallback. Gate: tests for from a list, after moving to another task, and opened directly.
+6. `goal-tree` and `task-explorer` README lines; after-measurements with the same scripts; browser check on phone and desktop widths. Gate: full tooling list, with no lint warnings (harness-update-3 makes them fail).
 
 ### Acceptance test, ready to place
 
