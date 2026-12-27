@@ -17,10 +17,13 @@ const linkClassName = "text-sm text-primary no-underline hover:underline";
 export const GoalNodeDetailView = ({
   detail,
   action,
+  loading = false,
 }: {
   detail: GoalNodeDetail;
   /** What the person can do with the task from here, under its main text. */
   action?: ReactNode;
+  /** Only what a list already knew is in; the rest is on its way. */
+  loading?: boolean;
 }) => {
   const id = encodeURIComponent(detail.node.id);
   return (
@@ -34,13 +37,21 @@ export const GoalNodeDetailView = ({
         <div className="mt-4 grid gap-5">
           <GoalNodeFacts node={detail.node} estimate={detail.estimate} />
           <GoalLinkList links={detail.node.links} />
-          <GoalRelationList
-            relations={detail.relations}
-            servedPrivately={detail.served_privately}
-          />
-          <GoalEventLog events={detail.events} />
+          {loading ? (
+            <p role="status" className="text-sm text-muted-foreground">
+              Loading the rest…
+            </p>
+          ) : (
+            <>
+              <GoalRelationList
+                relations={detail.relations}
+                servedPrivately={detail.served_privately}
+              />
+              <GoalEventLog events={detail.events} />
+            </>
+          )}
           <div className="flex flex-wrap gap-x-5 gap-y-1">
-            {detail.children.length > 0 && (
+            {detail.node.child_count > 0 && (
               <>
                 <Link to={`/nodes/${id}/explore`} className={linkClassName}>
                   Dive through its parts
