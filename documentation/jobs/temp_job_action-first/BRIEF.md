@@ -72,6 +72,8 @@ Simplify: open My tasks and act · decisions on screen 4 filters → 2 folds · 
 
 Notes for the build, from the orchestrator (2026-12-27; check them against main after updating):
 
-- open-in-agent puts its button in a row wrapper in `MyTasksPage.tsx` and in a slot in `GoalNodeDetailView.tsx`, not in `GoalRow`. Keep the wrapper around the rows in the "for your agent" fold, and keep the card's button in view for agent steps.
+- open-in-agent puts its button in a row wrapper in `MyTasksPage.tsx` and in a slot in `GoalNodeDetailView.tsx`, not in `GoalRow`. Keep the wrapper around the rows in the "for your agent" fold, and keep the card's button in view on every task page that has it, the person's own steps included.
+- The whole-list "Open in Claude" button in the My tasks heading stays visible on the opening screen, outside any fold (the owner's original request was that they couldn't see the link from the to-do app to the agent platform). Page test: it is visible with the folds closed.
+- Adding an unsplit task must raise the "N for your agent" count (D7). Test it in `myStepGroups.test.ts`.
 - The owner's list is now about 10 open steps in 2 goals, 4 blocked. The 17-step shape stays the test case for screenshots.
 - After harness-update-3 lands, lint also fails on warnings.
