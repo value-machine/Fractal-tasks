@@ -69,8 +69,10 @@ Policy (title, preview link, who reads the PR body, no task lists): `git-workflo
 
 **Model A** opens the PR against `develop`: [`modes-ab.md`](modes-ab.md) § Pull request (Model A). C opens the PR the Claude Code default way; B lands by direct push.
 
-**Diagnosing "merge blocked" / "rule violation":**
+**Merge** (policy: `git-workflow` rule § Guarding `main`; `OWNER/REPO`, `N`, `BRANCH` from the PR):
 
-- `gh pr view <N> --json mergeable,mergeStateStatus,statusCheckRollup`
-- `mergeable: MERGEABLE` + `mergeStateStatus: BLOCKED` almost always means a **required status check is still `IN_PROGRESS` or missing** — wait, then re-check (under C the desktop PR monitor shows this).
-- Only investigate deeper once `statusCheckRollup` is fully green but state is still `BLOCKED`.
+1. **Head:** `SHA=$(gh api repos/OWNER/REPO/pulls/N --jq .head.sha)`.
+2. **Checks on that head:** `gh api "repos/OWNER/REPO/commits/$SHA/check-runs?per_page=100" --jq '.check_runs[] | [.name,.status,.conclusion,.started_at] | @tsv'`; judge the latest run per name. `test` must be `completed` / `success` (and `pr-title` where present). Still running: wait. Red: fix it on the branch (`loop-ship` step 6). **No check run at all** a few minutes after the push (forks where push and pull_request events start nothing): `gh api -X POST repos/OWNER/REPO/actions/workflows/ci.yml/dispatches -f ref=BRANCH`, then read the check runs on the same `$SHA` again (a dispatched run takes the full-suite path).
+3. **Title:** `gh api repos/OWNER/REPO/pulls/N --jq .title` matches `^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([^)]+\))?!?: \S` (the default types of `amannn/action-semantic-pull-request`, which `pr-title` runs). No match: retitle the PR first.
+4. **Merge:** `gh api -X PUT repos/OWNER/REPO/pulls/N/merge -f merge_method=squash -f sha="$SHA" -f commit_title="<title> (#N)" -f commit_message="https://github.com/OWNER/REPO/pull/N"`. `409`: the head moved, start again at 1. `405`: not mergeable (a conflict: merge `main` into the branch; or a ruleset the repo has is still waiting on a check).
+5. **Branch:** local session: `git push origin --delete BRANCH` ("remote ref does not exist" means GitHub already removed it). A cloud session can't delete branches (its proxy refuses the API and `git push --delete`): leave it, it is harmless. Either way the next lap uses a new branch name; never force-push (no-github-clicks D5, D7).

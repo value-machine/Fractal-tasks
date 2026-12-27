@@ -20,13 +20,13 @@ Use the rubric in [`loop-plan/references/precedent-rubric.md`](../../loop-plan/r
 | Agent / hire tax | Rare path | Touched often by agents and developers |
 | Compound cost | Isolated | Blocks the next features |
 | Precedent strength | Niche, no clear norm | Strong mainstream shape |
-| Switch cost | Big rewrite, breaks contracts | Trim, rename, reframe the UX |
+| Switch cost | Big rewrite, breaks contracts | Small cuts, a rename, a reshaped UX |
 
-Overall label: `Stay` (product-specific is fine; record why) · `Align-lite` (small UX or API moves) · `Align-hard` (reframe to the mainstream pattern) · `Mixed` (align some dimensions, waive others). Default bias: **align**, unless a hard constraint or a recorded product edge applies. `Stay` ends here; the reason goes to the lap's `DECISIONS.md` (owner-direct: chat), so a later waiver check can find it.
+Overall label: `Stay` (product-specific is fine; record why) · `Align-lite` (small UX or API moves) · `Align-hard` (rebuild to the mainstream pattern) · `Mixed` (align some dimensions, waive others). Default bias: **align**, unless a hard constraint or a recorded product edge applies. `Stay` ends here; the reason goes to the lap's `DECISIONS.md` (owner-direct: chat), so a later waiver check can find it.
 
 ## How
 
-The options are the ones in [`challenge.md`](challenge.md) § Options (Trim, Streamline, Reframe); no second taxonomy. The gap table and the label go along as constraints.
+The directions come from [`spec-ideate-directions`](../../spec-ideate-directions/SKILL.md) ([`challenge.md`](challenge.md) § Directions); no second taxonomy. The precedent scan is the outside look (rung 4) of [`spec-research-problem`](../../spec-research-problem/SKILL.md); the gap table and the label go along in its note as constraints.
 
 | Unit | Route |
 |---|---|
@@ -34,4 +34,4 @@ The options are the ones in [`challenge.md`](challenge.md) § Options (Trim, Str
 | Feature | Simplify flow and code |
 | Cross-feature or product | Align per surface first; remaining duplication → [`loop-plan/references/deepen-modules.md`](../../loop-plan/references/deepen-modules.md); product-wide journeys → `loop-refine` |
 
-A Streamline or Reframe that changes contracts gets a precedent review in `loop-plan` afterwards.
+A direction that changes contracts gets a precedent review in `loop-plan` afterwards.

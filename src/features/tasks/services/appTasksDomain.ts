@@ -1,4 +1,4 @@
-import type { ActiveTaskStatus, AppTask } from "@/features/tasks/types/appTask.types";
+import type { ActiveTaskStatus, AppTask, TaskLists } from "@/features/tasks/types/appTask.types";
 
 const TASK_KEYS = new Set(["title", "description", "status", "outcome"]);
 
@@ -82,10 +82,9 @@ export function displayIndexToArchiveIndex(displayIndex: number, archiveLength: 
 }
 
 export function completeActiveTaskAtIndex(
-  active: AppTask[],
-  archive: AppTask[],
+  { active, archive }: TaskLists,
   index: number
-): { active: AppTask[]; archive: AppTask[] } {
+): TaskLists {
   if (index < 0 || index >= active.length) {
     throw new Error("Active index out of range");
   }
@@ -96,11 +95,10 @@ export function completeActiveTaskAtIndex(
 }
 
 export function restoreFromArchiveDisplayIndex(
-  active: AppTask[],
-  archive: AppTask[],
+  { active, archive }: TaskLists,
   displayIndex: number,
   status: ActiveTaskStatus
-): { active: AppTask[]; archive: AppTask[] } {
+): TaskLists {
   if (displayIndex < 0 || displayIndex >= archive.length) {
     throw new Error("Archive display index out of range");
   }

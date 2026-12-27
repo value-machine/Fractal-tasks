@@ -1,6 +1,6 @@
 # Review against industry precedent
 
-Read in [`loop-plan`](../SKILL.md) whenever a plan or proposal introduces material UX, API or architecture design, at any size. The trigger is the `architecture` rule § Pattern risk (skill-loop D56). This compares against **external** precedent, not "how this repo already does it". Repo-rule compliance is `loop-check`'s job; internal workaround shapes belong to [`spec-check-layer`](../../spec-check-layer/SKILL.md), which runs first when both apply.
+Read in [`loop-plan`](../SKILL.md) whenever a plan or proposal introduces material UX, API or architecture design, at any size. The trigger is the `architecture` rule § Pattern risk (skill-loop D56). This compares against **external** precedent, not "how this repo already does it". It is the outside look (rung 4) of [`spec-research-problem`](../../spec-research-problem/SKILL.md) for a design: the rule trigger decides that it runs, a research note that already reached rung 4 is where it starts, and nothing here decides how deep the lap looks otherwise. Repo-rule compliance is `loop-check`'s job; internal workaround shapes belong to [`spec-check-layer`](../../spec-check-layer/SKILL.md), which runs first when both apply.
 
 ## Procedure
 

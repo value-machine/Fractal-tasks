@@ -35,7 +35,7 @@ describe("appTasksDomain", () => {
 
   it("should preserve active order and append archive when completing a task", () => {
     const archive: AppTask[] = [];
-    const result = completeActiveTaskAtIndex(activeSample, archive, 0);
+    const result = completeActiveTaskAtIndex({ active: activeSample, archive }, 0);
     expect(result.active).toEqual([activeSample[1]]);
     expect(result.archive).toEqual([{ title: "A", description: "first", status: "done" }]);
   });
@@ -54,7 +54,7 @@ describe("appTasksDomain", () => {
       { title: "old", description: "", status: "done" as const },
       { title: "new", description: "", status: "done" as const },
     ];
-    const result = restoreFromArchiveDisplayIndex([], archive, 0, "in-progress");
+    const result = restoreFromArchiveDisplayIndex({ active: [], archive }, 0, "in-progress");
     expect(result.active[0]).toEqual({
       title: "new",
       description: "",
@@ -74,9 +74,13 @@ describe("appTasksDomain", () => {
       },
     ];
     expect(parseActiveTasks(sliced)).toEqual(sliced);
-    const completed = completeActiveTaskAtIndex(sliced, [], 0);
+    const completed = completeActiveTaskAtIndex({ active: sliced, archive: [] }, 0);
     expect(parseArchiveTasks(completed.archive)[0].outcome).toBe("csv-export");
-    const restored = restoreFromArchiveDisplayIndex([], completed.archive, 0, "to-do");
+    const restored = restoreFromArchiveDisplayIndex(
+      { active: [], archive: completed.archive },
+      0,
+      "to-do"
+    );
     expect(restored.active[0]).toEqual(sliced[0]);
   });
 
@@ -94,9 +98,13 @@ describe("appTasksDomain", () => {
   it("should not add an outcome key when the task has none", () => {
     const parsed = parseActiveTasks(activeSample);
     expect(parsed).toStrictEqual(activeSample);
-    const completed = completeActiveTaskAtIndex(parsed, [], 0);
+    const completed = completeActiveTaskAtIndex({ active: parsed, archive: [] }, 0);
     expect(completed.archive[0]).toStrictEqual({ ...activeSample[0], status: "done" });
-    const restored = restoreFromArchiveDisplayIndex([], completed.archive, 0, "to-do");
+    const restored = restoreFromArchiveDisplayIndex(
+      { active: [], archive: completed.archive },
+      0,
+      "to-do"
+    );
     expect(restored.active[0]).toStrictEqual({ ...activeSample[0], status: "to-do" });
   });
 

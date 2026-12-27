@@ -20,6 +20,7 @@ A **fork** exists when **any** of these is true for a topic **not** already deci
 
 | Cue | Owner |
 |-----|--------|
+| How to solve a problem whose solution is open (which direction removes the cause) | [`spec-ideate-directions`](../../spec-ideate-directions/SKILL.md) devises the directions and returns one direction or the owner's pick; nothing is enumerated here |
 | Concrete API example, schema field list, RLS policy text | Plan detail — write it; data / irreversible shapes are stop-list items |
 | Industry “is this standard?” | [`review-precedent.md`](review-precedent.md) |
 | Package/pattern reuse vs custom (library search) | [`spec-reuse-package`](../../spec-reuse-package/SKILL.md) — a new dependency is a stop-list item |
@@ -59,7 +60,7 @@ Guessed future use stays a **deferred non-goal** in `DECISIONS.md`. Do not code 
 Before treating an approach as decided in `loop-refine` or `loop-plan`, run this checklist **out loud in the work** (chat and/or ledger):
 
 1. **Name the topic** in one line (what is being chosen).
-2. **Enumerate ≥2 viable options** *or* state why only one option exists after a real search (repo neighbors + obvious alternatives).
+2. **Enumerate ≥2 viable options** *or* state why only one option exists after looking as far as [`spec-research-problem`](../../spec-research-problem/SKILL.md) says (no signal left).
 3. **Classify:**
    - **Tie** (options that each win on something different, **or** a choice the owner owns — placement, preference, what counts as in). Owner-owned includes a choice the owner would see in the app (look, format), even when it sounds technical: their preference can't be derived from the code, so no option dominates unless the vision or a recorded decision settles it. Example: a static file vs an app route for a page (harness-overview-page D1 → D12; refine-alternatives-check D1). → **ask** one question ([`loop-refine/references/asking.md`](../../loop-refine/references/asking.md)) → then Closed. With the away switch on: agent-pick per § Tie resolution, log, continue.
    - **Clear winner** (one option dominates after enumeration) → **log** Closed as `clear-winner` — **no** ask. Do **not** skip the enumeration step.
@@ -67,7 +68,7 @@ Before treating an approach as decided in `loop-refine` or `loop-plan`, run this
 4. **Anti-dup:** if the topic is already Closed/Open in `DECISIONS.md` or recorded in a README / vision / rule → skip (a contradiction with a recorded decision is a conflict, not a fork — stop list).
 5. **Resume the same step** — ask → write ledger → continue (do not jump ahead).
 
-**Anti-pattern:** Invent one approach, call it clear-winner, never name alternatives. That is a silent lock — forbidden.
+**Anti-pattern:** Invent one approach, call it clear-winner, never name alternatives. That is a silent lock — forbidden. Naming them shows the enumeration happened; the row passes no verdict on them ([`decisions-template.md`](../../loop-refine/references/decisions-template.md) § Field rules).
 
 **Scale:** at size **M**, before building: `DECISIONS.md` lists every product/scope lock from the plan as a Closed row (asked or clear-winner), **or** one Closed row stating `no product forks — <reason>`.
 
@@ -94,11 +95,11 @@ With the away switch on (`agent-behavior` § When to ask), the agent answers tru
 1. Explicit constraints already in this thread (user text beats inference).
 2. Filled `documentation/DOC_APP_VISION.md` (skip if `DRAFT`).
 3. Ride the existing neighbor loop unless greenfield has a repo-grounded reason it cannot absorb the work ([`loop-refine/references/grounding.md`](../../loop-refine/references/grounding.md) § Ride vs new).
-4. Smallest v1 perimeter that is user-testable.
+4. Smallest v1 perimeter that is user-testable (among directions: the floor).
 5. Among what remains: if the fork changes what users see or feel → the option that matches the live neighbor surfaces; otherwise the option most consistent with the existing code, then the one with the least code.
 6. Still tied → first remaining option; notes must say `tie-break: first remaining`.
 
-**Doubtful premise:** when the options all rest on an assumption that thread text, the vision or the repo puts in doubt, weigh the alternative that drops it as one more option ([`asking.md`](../../loop-refine/references/asking.md) § Challenging the premise). If it wins, reopen the row it overturns and redo that step's checklist.
+**Doubtful premise:** when the options all rest on an assumption that thread text, the vision or the repo puts in doubt, weigh the alternative that drops it as one more option ([`spec-ideate-directions`](../../spec-ideate-directions/SKILL.md) step 7; when the owner picks it: [`asking.md`](../../loop-refine/references/asking.md) § Challenging the premise). If it wins, reopen the row it overturns and redo that step's checklist.
 
 **Each agent pick is logged** as a Closed row marked `agent-pick`, with the options weighed and the reason. Stop-list items are not auto-picked: they park the lap until the owner answers (skill-loop D46).
 

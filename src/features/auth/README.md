@@ -42,6 +42,7 @@ Returns:
 
 ### User feedback policy
 
+- **Error texts:** `authErrorMessages.ts` holds one ordered rule table (error code or message fragment → text shown); the first match wins, so a new error kind is a new row.
 - **Form-blocking errors:** inline `Alert` (`src/components/common/Alert`) in the sign-in panel (OAuth and email-link errors share it). A sent link replaces the email form with a "Check your inbox" message.
 - **OAuth/callback errors:** `setAuthError` on auth context; shown on Home via single Alert.
 - **Profile mutations:** none shipped; follow `documentation/DOC_TANSTACK_QUERY.md` § Example mutation (merge server response via `setQueryData`, no happy-path invalidation).

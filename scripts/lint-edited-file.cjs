@@ -1,18 +1,19 @@
 #!/usr/bin/env node
 /**
  * Claude Code PostToolUse (Edit|Write|MultiEdit) hook: run `eslint --fix` on the one file the
- * agent just edited and hand the remaining errors back in the same tool round, instead of at
- * pre-commit (lint-staged runs the same `eslint --fix` on `*.{ts,tsx}`).
+ * agent just edited and hand the remaining errors and warnings back in the same tool round, instead
+ * of at pre-commit (lint-staged runs the same `eslint --fix --max-warnings 0` on `*.{ts,tsx}`).
  *
  * Formatting rides along: the ESLint config includes `prettier/prettier` (via GTS), so the fix
  * pass also applies Prettier. Scope matches lint-staged: `.ts` / `.tsx` files not ignored by
- * `eslint.ignores.js`. Warnings stay silent (code-style rule: warnings are acceptable).
+ * `eslint.ignores.js`. Warnings are reported like errors: `pnpm lint` and lint-staged fail on any
+ * warning (tooling-overhead D3), so the agent hears about them at the edit, not at the commit.
  *
  * Why the Node API: no `pnpm` / `.cmd` shim spawn (Windows Git Bash) and no process startup per
  * edit. ESLint is resolved from the repo that owns the file, so worktree sessions lint with their
  * own dependencies.
  *
- * Contract: exit 2 + errors on stderr (Claude reads them; the edit already happened);
+ * Contract: exit 2 + problems on stderr (Claude reads them; the edit already happened);
  * exit 0 + JSON `additionalContext` when the fix pass rewrote the file; exit 0 silent otherwise.
  * Fails open: any internal problem exits 0, so a broken lint setup never blocks editing.
  */
@@ -52,7 +53,7 @@ function resolveEditedFile(input) {
 }
 
 /**
- * @typedef {{line: number, column: number, ruleId: string | null, message: string}} LintError
+ * @typedef {{line: number, column: number, ruleId: string | null, message: string, severity?: number}} LintError
  * @typedef {{errors: LintError[], fixed: boolean}} LintOutcome
  */
 
@@ -72,7 +73,8 @@ async function lintWithEslint(filePath, root) {
   if (await eslint.isPathIgnored(filePath)) return { errors: [], fixed: false };
   const results = await eslint.lintFiles([filePath]);
   await ESLint.outputFixes(results);
-  const errors = results.flatMap((r) => r.messages.filter((m) => m.severity === 2));
+  // severity 1 = warning, 2 = error; both fail `pnpm lint` (--max-warnings 0)
+  const errors = results.flatMap((r) => r.messages.filter((m) => m.severity >= 1));
   return { errors, fixed: results.some((r) => typeof r.output === "string") };
 }
 
@@ -84,11 +86,12 @@ async function lintWithEslint(filePath, root) {
 function formatErrors(relPath, errors) {
   const shown = errors.slice(0, MAX_REPORTED_ERRORS).map((e) => {
     const rule = e.ruleId ? ` (${e.ruleId})` : "";
-    return `${relPath}:${e.line}:${e.column} ${e.message}${rule}`;
+    const level = e.severity === 1 ? " [warning]" : "";
+    return `${relPath}:${e.line}:${e.column} ${e.message}${rule}${level}`;
   });
   const more = errors.length - shown.length;
   if (more > 0) shown.push(`… and ${more} more`);
-  return `ESLint errors after edit (eslint --fix already applied):\n${shown.join("\n")}\n`;
+  return `ESLint problems after edit (eslint --fix already applied; warnings fail the commit too):\n${shown.join("\n")}\n`;
 }
 
 /**

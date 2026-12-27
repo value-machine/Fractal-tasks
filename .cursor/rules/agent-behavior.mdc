@@ -23,34 +23,27 @@ Ask the owner only when the choice can't be derived from the app vision (`docume
 
 Everything else: decide, record the choice where it applies, and continue.
 
-**Away switch.** When the owner says "don't ask me", "answer yourself", "I won't check, only test", the agent decides **true ties** itself (tie resolution: `.agents/skills/loop-plan/references/fork-checklist.md`) and logs each pick. Every other item on the list **parks the lap**: it waits as an Open row for the owner, like a lap at Stop 2, while the agent pulls the next task. Nothing is applied provisionally (skill-loop D46). "Ask me" turns the switch off.
+**Away switch.** When the owner says "don't ask me", "answer yourself", "I won't check, only test", the agent decides **true ties** itself (tie resolution: `.agents/skills/loop-plan/references/fork-checklist.md`) and logs each pick. Every other item on the list **parks the lap**: it waits as an Open row and a card for the owner, like a lap at Stop 2, while the agent pulls the next task. Nothing is applied provisionally (skill-loop D46). "Ask me" turns the switch off.
 
 **Where the loop asks:** Stop 1 (`loop-backlog`, `loop-refine`) and Stop 2 (`loop-verdict`). Everything between runs on its own and stops only for the list above (`.agents/skills/router/references/loop-map.md`).
 
 ### How to ask
 
-- **Use the question tool** for every owner decision (`AskUserQuestion` in Claude Code, `AskQuestion` in Cursor): the owner answers with one tap, also on a phone. Plain-text questions only where the tool isn't available. Grounding stays in the chat message; the tool's fields take plain text, no markdown (format: `.agents/skills/loop-refine/references/asking.md`) (merge-is-pass D5).
-- One question at a time, multiple choice, at most 4 options (the question tool's limit).
-- Put the recommended option first and label it. Order the rest from lightest to strongest when they are implementation approaches.
-- Optional: offer a UX-impact research option when the user-facing consequences are unclear. If the owner picks it, research, explain, then ask the same question again.
-- **The owner decides in chat, by merging the PR, or on the test board, nothing else** (`.agents/skills/loop-verdict/references/test-board.md`). Never make a decision depend on them reading a PR body, a doc or a diff: put what they need into the chat message or the board card, as short as it can be. More text means less of it gets read (merge-is-pass D4, test-board D2).
+Every owner ask has one home. **Where the host publishes artifacts** (Claude app, claude.ai/code), it is a card on the repo's owner board: each decision (Stop 1 scoping, true ties, stop-list items, protected-file consent), each job only the owner can do, each test. Write the card and carry on with other work; chat never repeats it. A session with open cards reads the board's new entries at the start of every turn or wake-up. Card content, answers and lifecycle: `.agents/skills/loop-verdict/references/owner-board.md`. A thread sends its asks to its orchestrator, which writes the cards. **Elsewhere** (Cursor, a terminal): the question tool (`AskUserQuestion` / `AskQuestion`), grounding in the chat message, plain text in the tool's fields (`.agents/skills/loop-refine/references/asking.md`, merge-is-pass D5).
+
+- One decision at a time, 2–4 options, the recommended one first and labelled; implementation approaches from lightest to strongest.
+- Optional: a UX-impact research option when the user-facing consequences are unclear; if picked, research, explain, ask again.
+- **The owner decides on the board, in chat, or by merging the PR, nothing else.** An answer typed in chat always counts. Never make a decision depend on reading a PR body, a doc or a diff: the card or chat message holds what they need, as short as it can be (merge-is-pass D4, test-board D2).
 
 ### Turn ending
 
-Applies when the next turn can't start without the owner. If it can, end with one line saying so, or with the stage's `Next:` line. Pure answers, mid-lap stage hand-offs, and subagent or wake-up turns with nothing new are out of scope.
+A turn that owes the owner anything ends with one line: `Open: X decisions, Y tests · <board url>` (`owner-board.md` § Open line). Otherwise end with the stage's `Next:` line, or nothing for pure answers and quiet wake-ups.
 
-Order, when a turn owes the owner something:
-
-1. **Jobs** (only the owner can do them), as prose in chat:
-   - Setup: the direct link and the value to enter (§ Handing an action to the owner).
-   - Test: numbered try-steps, each with what the owner should see; both outcomes (`.claude/rules/debugging.md` § User Testing Instructions). Where artifacts exist, the steps and the verdict live on the test board card and chat carries one line with its link.
-2. **Decision**, last: one question-tool call (§ How to ask), each option saying what happens next.
-
-Away switch: when no other work remains, end with the test board link and its run summary line where artifacts exist; every parked question is a card there (`.agents/skills/loop-verdict/references/test-board.md`, afk-board D2–D3). Without artifacts, end with the question tool for the first parked item and name the rest in one line.
+Without artifacts: jobs first as prose (§ Handing an action to the owner); then tests as numbered try-steps with what the owner should see, both outcomes (`.claude/rules/debugging.md` § User Testing Instructions); the decision last, one question-tool call. Away switch: the first parked item by the question tool, the rest named in one line.
 
 ### Handing an action to the owner
 
-When only the owner can do something (enter a variable, change a setting, grant access), give the direct link to that exact page, built from the ids you know (project ref, account id, Worker name), with the value to enter next to it. Never make the owner ask for the link or search a dashboard. If you are unsure a deep link still exists, give the dashboard URL for that project and name the page; never invent a path. Links, not click-by-click steps (`.agents/skills/loop-backlog/references/onboarding.md` § Core behavior).
+When only the owner can do something (enter a variable, change a setting, grant access): a job card with numbered steps, each with the direct link to that exact page built from the ids you know (project ref, account id, Worker name), the value to enter and what they should see, then Done (`owner-board.md` § Cards). If unsure a deep link exists, give the project's dashboard URL and name the page; never invent a path. Without artifacts, the same steps in chat.
 
 ## Success Validation
 
@@ -85,9 +78,9 @@ When `.claude/rules/code-style.md` § Naming requires a rename or extraction, up
 
 **Required Behavior:**
 
-1. **When a violation or issue would need a protected file changed:** stop, and ask with the question tool (§ How to ask): "This requires modifying [file]", with the options. Wait for the owner's explicit approval of that specific change, then make the change yourself.
+1. **When a violation or issue would need a protected file changed:** stop, and ask (§ How to ask): "This requires modifying [file]", with the options. Wait for the owner's explicit approval of that specific change, then make the change yourself.
 
-2. **Consent is asked in chat:** a rule or skill change a lap wants to carry (for example lessons from `meta-learn-lessons`) is asked as one yes/no in chat, with a one-line why, before it is committed. A Pass or a merge never approves a protected-file change; a declined change becomes a backlog task (merge-is-pass D3).
+2. **Consent is one yes/no decision:** a rule or skill change a lap wants to carry (for example lessons from `meta-learn-lessons`) is asked with a one-line why, before it is committed (§ How to ask). A Pass or a merge never approves a protected-file change; a declined change becomes a backlog task (merge-is-pass D3).
 
 3. **Never assume consent**, for any protected file: not when the fix seems obvious, and not inside the autonomous loop stages.
 

@@ -9,8 +9,8 @@
 #   next release. No-op once any release exists.
 # - **release** runs release-please.
 # - **dispatch-ci** starts ci.yml on the release branch: PRs opened with GITHUB_TOKEN do not
-#   trigger workflows, but a GITHUB_TOKEN workflow_dispatch does, so the required `test`
-#   check reports on the release PR without a PAT (D21). ci.yml runs only the version check
+#   trigger workflows, but a GITHUB_TOKEN workflow_dispatch does, so `test` reports
+#   on the release PR (the agent's merge guard reads it) without a PAT (D21). ci.yml runs only the version check
 #   there. Fallback if that ever fails: a GitHub App token (see temp_job_git-workflow-model-c D21).
 name: Release Please
 

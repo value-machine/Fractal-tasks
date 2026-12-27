@@ -18,9 +18,9 @@ Same rows as the `git-workflow` rule § Mode behavior table; under A/B these cel
 | **Stop 2 surface** (owner test before production, skill-loop D47) | the `develop` preview after the PR lands on `develop` | the `develop` preview |
 | **production** | the owner's Pass at Stop 2 → `loop-ship` runs Promote to production (ff `main` ← `develop`) | same as A |
 | **"land on main / promote / release" means** | run § Promote to production (A/B procedure) below | same as A |
-| **`main` ruleset** | `deletion` + `non_fast_forward` only | same as A |
-| **`develop` ruleset** | `pull_request` + required `test` + `non_fast_forward` + `deletion` | no `pull_request`; required `test` + `non_fast_forward` + `deletion` (not a pre-land gate: a bad push can exist and deploy staging before CI finishes) |
-| **fork setup** | create `develop` from `main`; rulesets; § First promotion bootstrap below | same as A |
+| **`main` guard** | the agent (`git-workflow` rule § Guarding `main`, which also covers Model A's merge into `develop`); `main` moves only by promote. Optional ruleset: `deletion` + `non_fast_forward` only | same as A |
+| **`develop` guard** | optional ruleset (nothing requires it): `pull_request` + required `test` + `non_fast_forward` + `deletion` | optional ruleset: no `pull_request`; required `test` + `non_fast_forward` + `deletion` (not a pre-land gate: a bad push can exist and deploy staging before CI finishes) |
+| **fork setup** | create `develop` from `main`; § First promotion bootstrap below | same as A |
 
 ## Branch invariants (A/B)
 

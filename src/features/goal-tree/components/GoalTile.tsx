@@ -28,14 +28,29 @@ const NestedChild = ({ child }: { child: GoalNodeSummary }) => (
   </li>
 );
 
+/** The tile's bottom row: status, leaf kind, progress, duration and claim. */
+const GoalTileFacts = ({ node }: { node: GoalNodeSummary }) => {
+  const notSplit = node.child_count === 0 && !node.leaf_type && !isGoalClosed(node.status);
+
+  return (
+    <div className="mt-auto flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+      {node.status !== "proposed" && <GoalStatusPill status={node.status} />}
+      <GoalLeafPill leafType={node.leaf_type} />
+      <GoalPrivatePill visibility={node.visibility} />
+      <GoalProgress closed={node.done_child_count} total={node.child_count} />
+      {notSplit && <span>Not split yet</span>}
+      {node.duration_minutes !== null && <span>{describeGoalDuration(node.duration_minutes)}</span>}
+      {node.claimed_by && <span>Claimed by {node.claimed_by}</span>}
+    </div>
+  );
+};
+
 /**
  * A goal as a tile: title, up to two levels (the goal and its children), status, leaf kind and
  * progress. The whole tile links to the goal's focus page.
  */
 export const GoalTile = ({ node }: { node: GoalNodeWithChildren | GoalNodeSummary }) => {
   const children = "children" in node ? node.children : [];
-  const closed = isGoalClosed(node.status);
-  const notSplit = node.child_count === 0 && !node.leaf_type && !closed;
 
   return (
     <Link to={`/nodes/${encodeURIComponent(node.id)}`} className="block no-underline">
@@ -69,17 +84,7 @@ export const GoalTile = ({ node }: { node: GoalNodeWithChildren | GoalNodeSummar
           </ul>
         )}
 
-        <div className="mt-auto flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-          {node.status !== "proposed" && <GoalStatusPill status={node.status} />}
-          <GoalLeafPill leafType={node.leaf_type} />
-          <GoalPrivatePill visibility={node.visibility} />
-          <GoalProgress closed={node.done_child_count} total={node.child_count} />
-          {notSplit && <span>Not split yet</span>}
-          {node.duration_minutes !== null && (
-            <span>{describeGoalDuration(node.duration_minutes)}</span>
-          )}
-          {node.claimed_by && <span>Claimed by {node.claimed_by}</span>}
-        </div>
+        <GoalTileFacts node={node} />
       </Card>
     </Link>
   );

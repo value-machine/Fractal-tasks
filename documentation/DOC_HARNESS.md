@@ -83,15 +83,17 @@ If your editor's agent sandbox blocks git (on Windows this can show up as `env.e
 
 ## Quick Start Guide
 
-This guide uses **Option B (fork + clone)** so your project starts in your own GitHub repo.
+This guide starts your project in your own GitHub repo, made from this template.
 
-### Step 1: Fork this harness
+### Step 1: Create your repo from this template
 
 1. Open this repository on GitHub.
-2. Click **Fork**.
-3. Create the fork under your account or organization.
+2. Click **Use this template** → **Create a new repository**.
+3. Create it under your account or organization.
 
-### Step 2: Clone your fork and install dependencies
+A fork also works, but GitHub keeps Actions workflows off in a fork until you enable them in its Actions tab, so the checks on your pull requests would not start.
+
+### Step 2: Clone your repo and install dependencies
 
 ```bash
 git clone https://github.com/<your-org-or-username>/<your-repo-name>.git
@@ -113,7 +115,9 @@ Mode lives in `src/config/git-workflow.json`; what each mode does is the SSOT ta
 
 Every mode: agents never commit or push to `main` (a Claude Code hook enforces it).
 
-**Model C:** no `develop`. Protect `main` (PR + required `test` and `pr-title` checks), set squash-only merges and allow auto-merge — see the table row **fork setup**.
+**Model C:** no `develop`, and nothing to set on GitHub. The agent guards `main` itself: it merges a pull request only by squash, with the pull request title as the commit, once the checks on its head are green (and starts them by hand when GitHub doesn't). Rules: `.claude/rules/git-workflow.md` § Guarding `main`.
+
+Optional, for a local terminal where the GitHub CLI (`gh`) is signed in as an admin of your repo: `pnpm setup:github` also sets matching GitHub settings (squash-only merges, auto-delete of merged branches, a `main` ruleset with required `test` and `pr-title`), and `pnpm setup:github:check` only reads them. Nothing waits on it; cloud sessions cannot write repo settings.
 
 **Model A / B:** create `develop` once:
 
@@ -242,11 +246,11 @@ The app runs without Supabase. Set it up anytime: ask your agent, or follow [Ste
 - `pnpm build` - Build for production
 - `pnpm preview:worker` - Preview production build in Workers runtime (`pnpm build && wrangler dev`)
 - `pnpm deploy` - Deploy to Cloudflare Workers (`wrangler deploy`)
-- `pnpm lint` - Run ESLint (code quality checks)
+- `pnpm lint` - Run ESLint (code quality checks; any warning fails it)
 - `pnpm lint:fix` - Auto-fix ESLint errors
 - `pnpm format` - Format all code with Prettier
 - `pnpm format:check` - Check if code is formatted correctly
-- `pnpm type-check` - Run TypeScript type checking
+- `pnpm type-check` - Run TypeScript type checking (TypeScript 7; ESLint and other tools keep TypeScript 6)
 - `pnpm test` - Run tests
 - `pnpm test:ui` - Run tests with UI
 - `pnpm test:coverage` - Run tests with coverage
@@ -273,7 +277,7 @@ This project uses **GTS**, **ESLint**, and **Prettier** together for code qualit
 
 This starter targets **Cloudflare Workers** with static assets, deployed via **Workers Builds** (push-to-deploy). GitHub is the **CI/quality gate only** — it never deploys, and no `CLOUDFLARE_API_TOKEN` secret is needed.
 
-- **GitHub:** runs `ci.yml`; rulesets per mode (table rows **`main` ruleset** / **`develop` ruleset**). Under Model C, `main` requires a PR plus green `test` and `pr-title` checks; release-please opens release PRs.
+- **GitHub:** runs `ci.yml`; no repo setting or ruleset is required. Under Model C the agent merges a PR to `main` only on green `test` on its head (`.claude/rules/git-workflow.md` § Guarding `main`); release-please opens release PRs.
 - **Cloudflare Workers Builds:** builds and deploys on push — `main` → production, every other branch → its own preview (Model A/B: `develop` is the stable staging preview).
 
 To connect a fork:
@@ -341,7 +345,7 @@ Run tests:
 ```bash
 pnpm test
 pnpm test:classify   # classifier + executor unit tests
-pnpm test:run        # full Vitest suite (CI merge gate)
+pnpm test:run        # full Vitest suite (CI runs related tests per PR, the full suite nightly)
 pnpm test:staged     # dry-run — preview pre-commit test mode + paths
 pnpm test:staged:live # run the same tests as pre-commit without committing
 ```

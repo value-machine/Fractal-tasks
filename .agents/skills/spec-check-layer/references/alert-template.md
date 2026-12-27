@@ -1,6 +1,6 @@
 # Workaround alert template
 
-Use only when the layer check clears the severity filter **and** the structural fix would push the lap above size M; a fix that fits is taken without this alert (debt-triggers D4). Summarize the same substance in chat; do not write the workaround code until the user chooses.
+Use only when the layer check clears the severity filter **and** the structural fix would push the lap above size M; a fix that fits is taken without this alert (debt-triggers D4). Put the same substance in the decision's context (`agent-behavior` rule § How to ask); do not write the workaround code until the user chooses.
 
 ```markdown
 ⚠️ WARNING, WORKAROUND

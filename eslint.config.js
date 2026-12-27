@@ -49,6 +49,15 @@ export default defineConfig([
       'react-hooks/exhaustive-deps': 'warn',
     },
   },
+  // A test file's describe() callback is a container: its length grows with the number of cases,
+  // not with logic, so the function-length limit doesn't measure anything there. Complexity,
+  // statement and depth limits still apply to every test body (tooling-overhead D4).
+  {
+    files: ['**/*.test.{ts,tsx}'],
+    rules: {
+      'max-lines-per-function': 'off',
+    },
+  },
   // Prevent feature components from importing hooks or services
   {
     files: ['src/features/**/components/**'],

@@ -4,6 +4,7 @@ On-demand companion to [`../SKILL.md`](../SKILL.md). Read when two or more skill
 
 ## Order when several apply
 
+- **Research, then directions.** [`spec-research-problem`](../../spec-research-problem/SKILL.md) runs first and sets how deep every other look goes; [`spec-ideate-directions`](../../spec-ideate-directions/SKILL.md) starts only from its note. A plain defect skips directions: its fix is scoped as it stands, and [`spec-debug-runtime`](../../spec-debug-runtime/SKILL.md) proves the cause.
 - **Internal layer before outside precedent.** [`spec-check-layer`](../../spec-check-layer/SKILL.md) runs first (a cheap one-beat check). If the structural fix changes UX or API contracts, the precedent review ([`loop-plan/references/review-precedent.md`](../../loop-plan/references/review-precedent.md)) runs before it is built.
 - **Reuse, then API research, then precedent.** [`spec-reuse-package`](../../spec-reuse-package/SKILL.md) first (it may pick an SDK and make raw API work unnecessary). If a vendor API is still integrated → [`loop-plan/references/research-api.md`](../../loop-plan/references/research-api.md). Then the precedent review on the chosen approach. A new package is an owner stop (`agent-behavior` § When to ask).
 - **Measure, then fix.** Browser-measured symptoms (Core Web Vitals, Lighthouse) go to the `web-perf` plugin skill first; the code-level fix is [`spec-optimize-performance`](../../spec-optimize-performance/SKILL.md).
