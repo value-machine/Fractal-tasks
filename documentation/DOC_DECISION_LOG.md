@@ -17,6 +17,17 @@ Agents get the same open steps as the My tasks page; open-in-agent asked them to
 | D2 | Shape of a step | closed | A short line per step (id, title, goal, status, who does it, how many parts and how many are closed, claim, blocked and by what, visibility, idle days), next to the unchanged `private_goals` and `claimed` | loop-refine | clear-winner: up to 200 full task records would fill an agent's context, and `focus_node` gives the rest. Rejected: the page's full `steps`; replacing the current fields (breaks agents that read them) |
 | D3 | More than 200 steps | closed | The tool says the list may be cut off (`steps_note`) | loop-build | clear-winner: otherwise an agent takes a cut-off list for the whole one. Rejected: paging (nobody is near the limit as far as known) |
 
+## instant-open — claude/instant-open
+
+| id | topic | status | choice | source | notes |
+|----|-------|--------|--------|--------|-------|
+| D1 | how the wait goes away | closed | show the clicked row's own data while details load | loop-refine | clear-winner; list rows carry the full summary the card shows. Rejected: a faster function or a combined endpoint (needs a deploy, still a round trip); persisting the cache (private data on disk) |
+| D2 | fetch on hover or touch | closed | not built | loop-refine | clear-winner; after D1 it only speeds up "More", at one function call per hovered row |
+| D3 | details still loading | closed | "More about this task" says it is loading | loop-refine | clear-winner; empty panels would claim a task has no history or relations. Rejected: hiding "More" until loaded (the card jumps) |
+| D4 | top-left arrow on a task | closed | back to the list the person came from; to all goals when the task was opened directly; its label says where it goes | orchestrator | decided by the orchestrator session, not an owner answer; the owner judges it on the preview. Rejected: keep "All goals" always |
+| D5 | how the arrow knows the list | closed | the shared page frame notes the last list shown in this page load | loop-build | clear-winner; covers every link, also in pages other laps are editing. Rejected: router state on each link (easy to miss one, and `MyTasksPage.tsx` was off limits); history back (can leave the app) |
+| D6 | the request fails while a known card shows | closed | the error replaces the card, as before | loop-check | clear-winner; an old row must not keep looking live when the task is gone, and the API's errors do not tell gone from offline. Rejected: keep the card and show the error under "More" |
+
 ## open-in-agent — claude/open-in-agent
 
 One button from a task to the person's own agent, with a prompt filled in.

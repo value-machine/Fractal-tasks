@@ -35,3 +35,4 @@ Pages (thin): `src/pages/goal-tree/GoalNodePage.tsx` renders the zoom view with 
 - Input as on whiteboards: the wheel zooms at the pointer outside the open card and scrolls inside it (ctrl or a pinch always zooms); the wheel stops where the card under the pointer fills the screen; a card that nearly fills the screen after zooming in settles to fill it and becomes the focus (URL replaced). Fixed buttons: in, out, back to this task, whole tree; keys `+` `-` `0`.
 - Colours come from theme tokens read with `getComputedStyle` (a canvas cannot read CSS variables). The ground is always dark (`dark` scope); cards keep the site theme.
 - The dive uses React Router view transitions (`viewTransition` links, `view-transition-name` per task), so it degrades to plain navigation where the browser has no View Transitions.
+- The arrow in the top bar leads where the page says (`back`); this feature does not know the lists a task is opened from (v0.44.0).
