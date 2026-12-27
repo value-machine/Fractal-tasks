@@ -73,10 +73,10 @@ index 0000000..20bb693
 +});
 diff --git a/src/pages/goal-tree/MyTasksPage.test.tsx b/src/pages/goal-tree/MyTasksPage.test.tsx
 new file mode 100644
-index 0000000..c4bc8b1
+index 0000000..0d23a2f
 --- /dev/null
 +++ b/src/pages/goal-tree/MyTasksPage.test.tsx
-@@ -0,0 +1,80 @@
+@@ -0,0 +1,81 @@
 +import { describe, it, expect, vi } from "vitest";
 +import { screen } from "@testing-library/react";
 +import { renderWithProviders } from "tests/test-utils";
@@ -125,7 +125,7 @@ index 0000000..c4bc8b1
 +};
 +
 +describe("MyTasksPage", () => {
-+  it("should show ready steps as short lines and fold the rest when some steps are blocked", async () => {
++  it("should show only the person's ready steps as short lines when other steps are blocked or for an agent", async () => {
 +    renderSteps([
 +      step("Blocked step", {
 +        blocked: true,
@@ -137,13 +137,14 @@ index 0000000..c4bc8b1
 +
 +    const mine = await screen.findByText("Email the clerk");
 +    expect(mine).toBeVisible();
-+    expect(
-+      mine.compareDocumentPosition(screen.getByText("Agent step")) &
-+        Node.DOCUMENT_POSITION_FOLLOWING
-+    ).toBeTruthy();
++    expect(screen.getByText("Agent step")).not.toBeVisible();
 +    expect(screen.getByText("Blocked step")).not.toBeVisible();
 +    expect(screen.getByText("1 waiting")).toBeVisible();
 +    expect(mine.closest("a")).not.toHaveTextContent(/council clerk|by email|idle|minutes/i);
++
++    screen.getByText("1 for your agent").click();
++    expect(screen.getByText("Agent step")).toBeVisible();
++    expect(screen.getByText("Blocked step")).not.toBeVisible();
 +
 +    screen.getByText("1 waiting").click();
 +    expect(screen.getByText("Blocked step")).toBeVisible();
