@@ -41,7 +41,7 @@ When this skill is done, the change has passed every check the repo can run, and
    **Gate mode** (an owner-direct review with no lap) ends in changes, not a report (review-ends-in-fixes D1):
    - a finding with one obvious fix that fits XS ([`complexity-rubric.md`](../loop-plan/references/complexity-rubric.md)) is applied in the same turn, re-run through the tooling pass and listed;
    - every other fixable finding becomes one backlog task in `src/config/app-tasks.json` (in a `loop-orchestrate` thread, report the rows to the orchestrator instead);
-   - a finding that hits the stop list is asked with the question tool, one at a time (`agent-behavior` rule § How to ask).
+   - a finding that hits the stop list is asked as a decision, one at a time (`agent-behavior` rule § How to ask).
 
    Gate mode then skips steps 6–7: it ends with the gate summary (§ Output), and the applied fixes stay uncommitted for the owner to keep or ship.
 6. **Hand-off:** no leftover debug code; debugging logs stay until the owner confirms they can go (`debugging` rule).

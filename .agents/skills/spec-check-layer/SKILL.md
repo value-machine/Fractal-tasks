@@ -30,7 +30,7 @@ Catch what the owner can't see, not trade-offs they already flagged.
 
 ## Steps
 
-1. **Verify the assumption:** trace the real behavior behind the request.
+1. **Verify the assumption:** take the real behavior behind the request from the lap's research note (`What exists`, `Today's route`). Without a note, trace the spot yourself: that is rung 1 of [`spec-research-problem`](../spec-research-problem/SKILL.md), and whether to look further is decided there, not here.
 2. **Naming first:** a new or copied symbol follows `code-style` § Naming. No one-off skip.
 3. **Match the shapes** in [`references/workaround-shapes.md`](references/workaround-shapes.md) (request-side cues and implementation-side shapes).
 4. **Severity filter:** skip a genuinely one-off exception with no recurring cost. Otherwise go to step 5.

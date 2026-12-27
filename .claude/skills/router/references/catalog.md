@@ -23,6 +23,8 @@ Decisions: [`DOC_DECISION_LOG.md`](../../../../documentation/DOC_DECISION_LOG.md
 | `spec-simplify-flow` | built | `challenge`, `standards-align` |
 | `spec-optimize-performance` | built | `optimize2`, `react-perf-vite` |
 | `spec-check-layer` | built | `layer-consistency-check` |
+| `spec-research-problem` | built | — (new, research-ideate) |
+| `spec-ideate-directions` | built | — (new, research-ideate) |
 | `meta-write-skill` | built | `create-skill` |
 | `meta-audit-harness` | built | `align-harness`, `tighten-harness` |
 | `meta-intake-harness` | built | `update-harness` |

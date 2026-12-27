@@ -8,7 +8,7 @@ Read by [`loop-backlog`](../SKILL.md) when the top task is one of the four seede
 - The **seeded backlog tasks** (`src/config/app-tasks.json`, UI at `/tasks` via DevTasksFab in local dev) are the onboarding checklist; `loop-backlog` ranks them first because everything else depends on them (skill-loop D41).
 - Validate every step before proceeding.
 - Never claim setup is complete without user confirmation and successful verification checks.
-- **Requirements, not methods (owner decision).** For anything in an external app (GitHub, Supabase, Cloudflare, Google Cloud, an OS, an editor) state the end state needed, why, and how the agent will check it. Do not write click paths, menu names, or CLI flags from memory: vendors change them with every release. If the owner asks how, look up the vendor's current documentation (connector or MCP first, per `.claude/rules/api-integration.md`) and point to that page. The owner takes the action; wait for confirmation, then verify. Commands and docs of this repo may be cited as written. Always pair a requirement the owner must act on with the direct link to its settings page (`.claude/rules/agent-behavior.md` § Handing an action to the owner).
+- **Requirements, not methods (owner decision).** For anything in an external app (GitHub, Supabase, Cloudflare, Google Cloud, an OS, an editor) state the end state needed, why, and how the agent will check it. Do not write click paths, menu names, or CLI flags from memory: vendors change them with every release. If the owner asks how, look up the vendor's current documentation (connector or MCP first, per `.claude/rules/api-integration.md`) and point to that page. The owner takes the action; wait for confirmation, then verify. Commands and docs of this repo may be cited as written. A requirement the owner must act on is a job card with the direct link to its settings page (`.claude/rules/agent-behavior.md` § Handing an action to the owner).
 - **The agent finds the link; this file does not store it.** Links to vendor pages are looked up at the moment they are needed (for the surface the owner uses, from the platform's or vendor's current docs), checked to load, and then handed over. Never copy a deep link from memory or from an old chat.
 
 ## Template repo vs fork (read first)
@@ -80,10 +80,11 @@ Only continue when all three checks pass.
 
 ### 2) Fork + clone gate
 
-Requirement: the owner has their own copy of the repo on GitHub (a fork or a copy from the template; README Option B), cloned locally, with dependencies installed.
+Requirement: the owner has their own copy of the repo on GitHub, cloned locally, with dependencies installed. Recommend a copy made with **Use this template** over a fork: GitHub's docs say "Workflows don't run in forked repositories by default. You must enable GitHub Actions in the Actions tab of the forked repository" ([Events that trigger workflows](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows)), while "By default, GitHub Actions is enabled on all repositories" otherwise ([Managing GitHub Actions settings](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/enabling-features-for-your-repository/managing-github-actions-settings-for-a-repository)). A template copy also starts with one commit and no link to this repo. Neither needs a GitHub setting: the agent guards `main` itself (`.claude/rules/git-workflow.md` § Guarding `main`).
 
 - Verify: `git remote -v` shows the owner's repo as `origin`; `pnpm install` completes.
 - Creating the GitHub copy is the owner's action; wait for confirmation, then verify.
+- An existing fork stays a fork. When no check starts on its pull requests, the agent dispatches CI itself (`.agents/skills/loop-ship/references/push-safety.md` § Merge); the owner enables nothing.
 - If `origin` still points at the template, the owner has a clone, not a copy: say what that means in one line (their changes would have nowhere to go), hand over the link to create their own copy of this repo, and once they give its URL, point `origin` at it.
 
 ### 3) App vision & goals gate
@@ -111,7 +112,7 @@ The agent sets up most of this repo itself, through connections to the services 
 
 | Requirement | Lets the agent | Verify | Who acts |
 |---|---|---|---|
-| The agent can reach the owner's GitHub repo (sign-in or app access, whichever the owner's coding surface uses) | push branches, open pull requests, read CI and the branch rules (branch workflow gate) | a dry-run push to `origin` succeeds and a read of the repo's branch rules answers | Owner grants access; agent verifies |
+| The agent can reach the owner's GitHub repo (sign-in or app access, whichever the owner's coding surface uses) | push branches, open pull requests, read and start CI, merge pull requests | a dry-run push to `origin` succeeds and a read of the repo's workflow runs answers | Owner grants access; agent verifies |
 | A Supabase connector, signed in to the owner's Supabase account (the repo ships one in `.mcp.json`) | create or find the project, read keys and auth settings, check migrations and logs | a call that lists the owner's Supabase projects or organizations answers | Owner signs in; agent sets `project_ref` in `.mcp.json` once the project exists (Supabase task) |
 | A Cloudflare connector, signed in to the owner's Cloudflare account | read the Worker, its builds and the account's workers.dev subdomain (hosting task) | a call that lists the account's Workers answers | Owner signs in; agent verifies |
 
@@ -126,24 +127,26 @@ The agent sets up most of this repo itself, through connections to the services 
 
 **Template repo (harness maintenance):** **`model-c`**.
 
-**Fork:** ask once with the question tool (`.claude/rules/agent-behavior.md` § How to ask), in plain words, with the recommended option first:
+**Fork:** ask once as one decision (`.claude/rules/agent-behavior.md` § How to ask), in plain words, with the recommended option first:
 
 > How should finished changes reach your live app?
 > - **Through a pull request, one per change (recommended)** — each change gets its own preview link to try; merging it puts it live. (Model C)
 > - **Through a shared test branch** — changes collect on a `develop` branch you can try as a whole, then you release them together. (Model A)
 > - **Straight to the test branch, no pull requests** — fastest, but nothing checks a change before it lands. (Model B)
 
-Write `src/config/git-workflow.json` accordingly (`"mode": "model-c"` | `"model-a"` | `"model-b"`). Then walk `.claude/rules/git-workflow.md` § Mode behavior table → **fork setup**, **`main` ruleset**, **`develop` ruleset** for the chosen column. Behavior SSOT is that table — do not restate it here.
+Write `src/config/git-workflow.json` accordingly (`"mode": "model-c"` | `"model-a"` | `"model-b"`). Then walk `.claude/rules/git-workflow.md` § Mode behavior table → **fork setup**, **`main` guard**, **`develop` guard** for the chosen column. Behavior SSOT is that table — do not restate it here.
 
-**Model C:** no `develop`. Configure the `main` ruleset (table row), repo settings (squash-only with PR title as commit message, auto-delete head branches, **allow auto-merge**), and Cloudflare production branch `main` with previews on all branches (hosting task). The baseline release needs no setup: the `bootstrap` job in `.github/workflows/release-please.yml` creates it on the first push to `main`. **Ruleset confirmation gate (C — required):** confirm the live `main` ruleset via `gh api repos/OWNER/REPO/rules/branches/main` (`pull_request` + required `test` and `pr-title` present) before the first merge. **Repo settings check (C — required):** `gh api repos/OWNER/REPO` shows `delete_branch_on_merge: true`, `allow_squash_merge: true` and `allow_auto_merge: true`. Auto-delete matters most: without it, the next lap on the same branch name can only push with a force push, which agents must not do (lap-close-order D3). If a value is wrong, hand the owner the link to `https://github.com/OWNER/REPO/settings` with the values to set, then read them again.
+**Model C:** no `develop`. Cloudflare production branch `main` with previews on all branches is the hosting task. The baseline release needs no setup: the `bootstrap` job in `.github/workflows/release-please.yml` creates it on the first push to `main`.
+
+**GitHub (C):** nothing to set and no job for the owner (no-github-clicks D1): the agent guards `main` itself (`.claude/rules/git-workflow.md` § Guarding `main`). `pnpm setup:github` is an optional extra a local session signed in as a repo admin may run; never wait on it or hand it to the owner.
 
 **Model A / B:** create `develop` from `main` once (`git push origin main:develop`).
 
 - **Model A:** `git switch develop && git pull origin develop`, then `git switch -c feature/<name>`.
-- **Model B:** `git switch develop && git pull origin develop`; do **not** create `feature/*` for daily work. **Ruleset confirmation gate (B — required):** confirm the live `develop` ruleset matches the table (user confirmation or `gh api repos/OWNER/REPO/rules/branches/develop`): `pull_request` **absent**; `required_status_checks` (`test`) present; `non_fast_forward` + `deletion` present. Do not proceed on click-path instructions alone.
+- **Model B:** `git switch develop && git pull origin develop`; do **not** create `feature/*` for daily work.
 - **First-promotion bootstrap (A/B):** once the promote workflow file exists on `develop`, `main` is fast-forwarded once — **the user runs** the command in `.agents/skills/loop-ship/references/modes-ab.md` § First promotion bootstrap (agents are blocked from writing to `main`). Use **Promote to production** thereafter.
 
-The settings that table lists (rulesets, squash-only merges, auto-merge, branch deletion) are requirements. The owner applies them in GitHub; the agent verifies with `gh api` where it can and otherwise asks for confirmation. Hand them over as one list with the link to the repo's settings page, not one at a time.
+**Model A / B** need no GitHub settings either: the rulesets in `.agents/skills/loop-ship/references/modes-ab.md` are optional, never a job for the owner (no-github-clicks D6).
 
 ### 6) App runs gate
 
@@ -157,21 +160,20 @@ The agent checks this itself; no owner action. Start `pnpm dev` and confirm `/` 
 
 ### Shipped integrations — keep or purge
 
-The template ships integrations a fork may not want. Ask once per row, with the question tool, before configuring it. Silence or "I'll set it up myself" keeps the code and continues the setup. Only an explicit "this app does not use X" opens the purge offer.
+The template ships integrations a fork may not want. Ask once per row, as one decision (§ How to ask), before configuring it. Silence or "I'll set it up myself" keeps the code and continues the setup. Only an explicit "this app does not use X" opens the purge offer.
 
-Ask Supabase first. An explicit no covers Google sign-in, anonymous sessions, and error reporting, because those run on it. Ask the three separately only when Supabase stays.
+Ask Supabase first. An explicit no covers Google sign-in and error reporting, because those run on it. Ask the two separately only when Supabase stays.
 
 | Integration | Ask before | Purge removes |
 |---|---|---|
 | Supabase | task #1 setup | `supabase/`, `@/shared/services/supabaseService`, auth that calls it, error reporting |
 | Google sign-in | the Google row, if Supabase stays | the Google provider path only (`documentation/DOC_SUPABASE_GOOGLE_OAUTH.md`, the Google button and `signInWithOAuth` provider `"google"`) |
-| Anonymous sessions | the auth-provider rows, if Supabase stays | the anonymous session call in `useAuthSession` |
 | Error reporting | the same, if Supabase stays | `src/features/error-reporting/` and its call in `src/App.tsx` |
 | Cloudflare hosting | task #2 setup | `wrangler.jsonc`, the Worker deploy scripts, Workers Builds as the preview |
 
 The same offer applies to any other shipped integration that calls an outside service. The UI kit stays: `src/components/common/` and the theme tokens are not on this list.
 
-On an explicit no, offer one choice: purge that code so the fork starts clean, or leave it. Purge only after they accept. Run the removal through [`loop-plan` → `remove-feature.md`](../../loop-plan/references/remove-feature.md) (references gone, not just the obvious files), archive the matching seeded task with the reason, and skip that setup block. A declined purge is recorded in chat and the code stays; skip the setup block anyway. Purging Cloudflare means Stop 2 has no preview — say that in the offer.
+On an explicit no, offer one choice: purge that code so the fork starts clean, or leave it. Purge only after they accept. Run the removal through [`loop-plan` → `remove-feature.md`](../../loop-plan/references/remove-feature.md) (references gone, not just the obvious files), archive the matching seeded task with the reason, and skip that setup block. A declined purge is recorded in the lap's `DECISIONS.md` and the code stays; skip the setup block anyway. Purging Cloudflare means Stop 2 has no preview — say that in the offer.
 
 **Supabase (task #1) — what must be true:**
 

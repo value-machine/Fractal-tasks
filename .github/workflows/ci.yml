@@ -10,12 +10,14 @@ on:
     branches: [main, develop]
     types: [opened, edited, synchronize, reopened]
   # release-please.yml dispatches this on release-PR branches (GITHUB_TOKEN PRs do not
-  # trigger pull_request runs); `test` then reports on the release PR's head commit.
+  # trigger pull_request runs); `test` then reports on the release PR's head commit. The agent
+  # also dispatches it on a PR branch where no check started (git-workflow rule § Guarding `main`).
   workflow_dispatch:
-  # The full test suite runs here once a week (Monday 03:17 UTC) and on a manual run; PRs and
-  # pushes run only the tests related to the files they changed. Owner decision: ci-cost D6.
+  # The full test suite runs here every night (03:17 UTC) and on a manual run; PRs and pushes
+  # run only the tests related to the files they changed. Owner decisions: ci-cost D6 (scheduled
+  # full run), tooling-overhead D5 (nightly instead of weekly).
   schedule:
-    - cron: "17 3 * * 1"
+    - cron: "17 3 * * *"
 
 permissions:
   contents: read
@@ -29,8 +31,9 @@ concurrency:
 jobs:
   pr-title:
     # Conventional `type: subject` PR titles become the squash commit and feed release-please.
-    # The job runs on every event so the required check reports success on release PRs, whose
-    # CI comes from the workflow_dispatch above: a skipped required check blocks the merge.
+    # The job runs on every event so pr-title reports success on release PRs and dispatched runs:
+    # where a repo has a ruleset, a skipped required check blocks the merge. The agent checks the
+    # title itself before merging (git-workflow rule § Guarding `main`).
     # Only pull_request runs check a title; release-please writes its own conventional title.
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -50,7 +53,7 @@ jobs:
     if: github.event.action != 'edited'
     runs-on: ubuntu-latest
     # A hung step otherwise runs to GitHub's 6-hour cap, billed in full on private repos.
-    # The weekly or manual full run gets more room as an app's suite grows.
+    # The nightly or manual full run gets more room as an app's suite grows.
     timeout-minutes: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 90 || 30 }}
     permissions:
       contents: read
@@ -133,7 +136,7 @@ jobs:
         if: env.RELEASE_PR != 'true'
         run: pnpm arch:check:ci
 
-      - name: Run tests (related on PRs and pushes, full weekly or manual)
+      - name: Run tests (related on PRs and pushes, full nightly or manual)
         if: env.RELEASE_PR != 'true'
         env:
           EVENT: ${{ github.event_name }}
@@ -154,7 +157,7 @@ jobs:
         if: env.RELEASE_PR != 'true'
         run: pnpm build
 
-      - name: Open an issue when the weekly full run fails
+      - name: Open an issue when the nightly full run fails
         # Nobody watches a scheduled run, and related-only PR runs can't catch what it found.
         if: failure() && github.event_name == 'schedule'
         env:
@@ -162,5 +165,5 @@ jobs:
           GH_REPO: ${{ github.repository }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          gh issue create --title "Weekly full test run failed" \
-            --body "The weekly full CI run failed on the default branch: $RUN_URL. PR runs only test changed files, so fix this before the next release."
+          gh issue create --title "Nightly full test run failed" \
+            --body "The nightly full CI run failed on the default branch: $RUN_URL. PR runs only test changed files, so fix this before the next release."

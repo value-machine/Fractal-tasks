@@ -16,16 +16,16 @@ Branch strategy, pull requests, and production. Everything that differs by mode 
 | **how work lands** | squash PR → `main`, opened the Claude Code default way (`gh pr create`, base = default branch) |
 | **commit timing** | `loop-ship` commits on its own once `loop-check` passes (skill-loop D25) |
 | **version source** | release-please release PR built from conventional PR titles; no per-PR bump |
-| **CI watcher** | Claude Code desktop PR monitor / Auto-fix (no `gh run watch`) |
+| **CI watcher** | Claude Code desktop PR monitor / Auto-fix (no `gh run watch`); checks that never start are dispatched by hand (§ Guarding `main`) |
 | **staging** | per-PR preview URL; Supabase is one shared project until the app has real users, then an isolated staging (see `documentation/DOC_CLOUDFLARE_WORKERS.md` § Staging backend) |
 | **Stop 2 surface** (owner test before production, skill-loop D47) | the PR preview, before merge |
-| **production** | the owner's Pass at Stop 2 → `loop-ship` merges the PR (or the owner merges / uses the per-PR auto-merge toggle); a lap with no owner test merges on green CI (`loop-verdict` step 0) |
+| **production** | the owner's Pass at Stop 2 → `loop-ship` merges the PR (§ Guarding `main`; or the owner merges it); a lap with no owner test merges on green CI (`loop-verdict` step 0) |
 | **"land on main / promote / release" means** | merge the PR — **never** dispatch promote |
-| **`main` ruleset** | `pull_request` (squash only) + required `test` and `pr-title` (source: GitHub Actions) + `non_fast_forward` + `deletion`; no bypass actors; no required approvals; branches need not be up to date |
-| **`develop` ruleset** | none (`develop` does not exist) |
-| **fork setup** | rulesets; squash-only + PR title as commit message; allow auto-merge; Cloudflare production branch `main` with previews on all branches; baseline release is automatic (`release-please.yml` `bootstrap` job) |
+| **`main` guard** | the agent (§ Guarding `main`); no GitHub setting or ruleset needed; an existing one is never relied on |
+| **`develop` guard** | none (`develop` does not exist) |
+| **fork setup** | nothing on GitHub (`pnpm setup:github` is an optional extra for a local admin session); Cloudflare production branch `main` with previews on all branches; baseline release is automatic (`release-please.yml` `bootstrap` job) |
 
-**Invariants in every mode:** agents never commit or push to `main` (a Claude Code hook enforces it); no force-push to protected branches; **under C, never relax the `main` ruleset**.
+**Invariants in every mode:** agents never commit or push to `main` (a Claude Code hook enforces it); no force-push to `main` or `develop`; **under C, `main` changes only by merging a PR** (§ Guarding `main`).
 
 ## Mode-aware branch gate
 
@@ -42,7 +42,16 @@ Plans (`documentation/jobs/**/DEVELOPMENT_PLAN.md`) and rules (`.claude/rules/**
 
 - **A/B:** `main` is always an ancestor of `develop`, and work lands on `develop` only. Invariants and forbidden moves: `.agents/skills/loop-ship/references/modes-ab.md` § Branch invariants (A/B).
 - **C:** parallel worktree sessions are expected, one branch each.
-- **Rulesets, not classic branch protection:** classic `gh api .../branches/main/protection` may return `404` — that is **not** evidence `main` is unprotected. Use `gh api repos/OWNER/REPO/rules/branches/main` (and `.../develop` for A/B). Expectations: § Mode behavior table → **`main` ruleset**, **`develop` ruleset**.
+
+## Guarding `main`
+
+No GitHub setting is needed or handed to the owner (no-github-clicks D1). It merges a PR (C: into `main`; A: into `develop`) only through the merge API, and only when:
+
+1. **Green head:** `test` (and `pr-title` where it ran) succeeded on the PR's current head SHA. If no check starts on it within minutes of the push (seen on forks), the agent dispatches `ci.yml` on the branch and judges that run.
+2. **Title:** the agent checks the conventional title itself (a hand-dispatched `pr-title` has no title to check).
+3. **Pass:** the owner's Pass is in, where the lap has an owner test (**production** row).
+
+The merge is `merge_method=squash`, `commit_title` = PR title + ` (#N)`, `sha` = the head judged in 1; then the agent deletes the merged head branch. Commands and the title pattern: `.agents/skills/loop-ship/references/push-safety.md` § Merge. Accepted cost: GitHub does not block a red merge made outside the agent.
 
 ### Exceptions
 
@@ -68,11 +77,11 @@ Then the agent prepares the change on a branch and hands the user the exact comm
 
 ## Pull requests
 
-Where PRs go: § Mode behavior table → **how work lands** (C: `main`, the Claude Code default way; A/B: `modes-ab.md`). Procedure — `gh` steps, PR body template, preview-URL lookup, "merge blocked" diagnosis: `.agents/skills/loop-ship/references/push-safety.md` § Pull request.
+Where PRs go: § Mode behavior table → **how work lands** (C: `main`, the Claude Code default way; A/B: `modes-ab.md`). Procedure — `gh` steps, PR body template, preview-URL lookup, merge: `.agents/skills/loop-ship/references/push-safety.md` § Pull request.
 
-- **Title:** conventional `type: Subject` (all modes — under C, release-please reads it and CI enforces it via `pr-title`).
+- **Title:** conventional `type: Subject` (all modes — under C, release-please reads it; the agent checks it before merging, § Guarding `main`).
 - **Preview link (every PR):** the PR body carries a `## Preview` section with the live preview URL of the PR's branch, and the chat handoff gives it next to the PR link.
-- **Who reads what:** the PR body is the record for agents and reviewers. The owner reads only the short chat handoff (`.agents/skills/loop-verdict/SKILL.md` § Output), or its card on the repo's test board where artifacts exist, and tests the preview; never make them read the PR body to decide.
+- **Who reads what:** the PR body is the record for agents and reviewers. The owner reads only the short chat handoff (`.agents/skills/loop-verdict/SKILL.md` § Output), or its card on the repo's owner board where artifacts exist, and tests the preview; never make them read the PR body to decide.
 - **No `- [ ]` task lists in a PR body:** GitHub renders them as clickable boxes that read as a to-do for the owner, and nobody has to tick anything (merge-is-pass D6).
 
 ## Promote to production

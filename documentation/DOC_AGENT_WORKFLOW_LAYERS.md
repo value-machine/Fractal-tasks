@@ -41,6 +41,8 @@ Always-on rules fire the guards; the loop stages call the procedure when a rule 
 | External API research | `api-integration` rule | [`loop-plan/references/research-api.md`](../.agents/skills/loop-plan/references/research-api.md) |
 | Foundation cleanup (deep modules, duplication, placement) | `loop-plan` § Steps 2 | [`loop-plan/references/deepen-modules.md`](../.agents/skills/loop-plan/references/deepen-modules.md) |
 
+How deep any of these looks goes, and how deep a lap looks before its brief, has one home: [`spec-research-problem`](../.agents/skills/spec-research-problem/SKILL.md). Options for an open "how do we solve this" are devised in one place: [`spec-ideate-directions`](../.agents/skills/spec-ideate-directions/SKILL.md).
+
 On-demand, outside the loop: should-we-align with industry practice → [`spec-simplify-flow`](../.agents/skills/spec-simplify-flow/SKILL.md); simplify one flow → [`spec-simplify-flow`](../.agents/skills/spec-simplify-flow/SKILL.md).
 
 ## Where decisions live
@@ -89,11 +91,11 @@ Copy `meta-write-adoption-guide/` to other projects and adjust the output folder
 | dry-run | `pnpm test:staged` | log only |
 | live (no commit) | `pnpm test:staged:live` | same as hook |
 
-**Merge safety:** Related or full pre-commit green is **not** merge-safe. Only the CI `test` job where work lands is authoritative (`.claude/rules/git-workflow.md` § Mode behavior table → **how work lands**: Model C the PR to `main`, also gated by `pr-title`; Model A the PR to `develop`; Model B the `develop` push run).
+**Merge safety:** Related or full pre-commit green is **not** merge-safe. Only the CI `test` job where work lands is authoritative (`.claude/rules/git-workflow.md` § Mode behavior table → **how work lands**: Model C the PR to `main`, on its head SHA, with the title checked, `.claude/rules/git-workflow.md` § Guarding `main`; Model A the PR to `develop`; Model B the `develop` push run).
 
 **Worktree sessions (Model C):** the Claude Code SessionStart hook (`scripts/ensure-deps-installed.cjs`) installs dependencies in a new worktree so these hooks run there too. Archive a finished session in the desktop app (or turn on auto-archive after PR merge) to remove its worktree.
 
-**Edit-time feedback (Claude Code hooks, `.claude/settings.json`):** before pre-commit, two hooks report errors while the agent works. PostToolUse on `Edit|Write|MultiEdit` runs `eslint --fix` on the edited `.ts`/`.tsx` file (Prettier via `prettier/prettier`) and returns the remaining errors ([`scripts/lint-edited-file.cjs`](../scripts/lint-edited-file.cjs), ~2–4 s per edit). Stop runs the `type-check` script when uncommitted TypeScript changed and keeps the turn going while it fails, once per failing tree ([`scripts/type-check-on-stop.cjs`](../scripts/type-check-on-stop.cjs), ~6 s, skipped when the tree is unchanged since the last pass). Tests stay with pre-commit and CI (a lap's acceptance test is red on purpose until the build ends). Files changed through Bash, merges or other tools are not seen by these hooks — `pnpm lint` before push and CI still cover them. Cursor has no equivalent wired up.
+**Edit-time feedback (Claude Code hooks, `.claude/settings.json`):** before pre-commit, two hooks report errors while the agent works. PostToolUse on `Edit|Write|MultiEdit` runs `eslint --fix` on the edited `.ts`/`.tsx` file (Prettier via `prettier/prettier`) and returns the remaining errors and warnings, both of which fail `pnpm lint` ([`scripts/lint-edited-file.cjs`](../scripts/lint-edited-file.cjs), ~2–4 s per edit). Stop runs the `type-check` script when uncommitted TypeScript changed and keeps the turn going while it fails, once per failing tree ([`scripts/type-check-on-stop.cjs`](../scripts/type-check-on-stop.cjs), ~1 s with TypeScript 7, skipped when the tree is unchanged since the last pass). Tests stay with pre-commit and CI (a lap's acceptance test is red on purpose until the build ends). Files changed through Bash, merges or other tools are not seen by these hooks — `pnpm lint` before push and CI still cover them. Cursor has no equivalent wired up.
 
 **Agent commands:** `pnpm test:staged` (preview after `git add`); `PRECOMMIT_TEST_FULL=1 pnpm test:staged` (force full preview); `pnpm test:classify && pnpm test:run` (full local run, more than CI runs on a PR).
 
@@ -103,7 +105,7 @@ See `.claude/rules/git-workflow.md` § Mode-aware branch gate (`src/config/git-w
 
 ### CI test scope
 
-[`.github/workflows/ci.yml`](../.github/workflows/ci.yml) (owner decision ci-cost D6): PR and `develop` push runs always run `pnpm test:classify`, cold `pnpm type-check`, lint and build, but Vitest runs through the same classifier as pre-commit, on the files the branch changed (`node scripts/test-staged.cjs --base <ref>`). The table above applies, except that changed files with no related tests pass instead of falling back to the full suite. The full suite (`pnpm test:run`) runs weekly on the default branch, on a manual **Run workflow**, and whenever the classifier says full. A failed weekly run opens an issue. Release PRs run only the version check.
+[`.github/workflows/ci.yml`](../.github/workflows/ci.yml) (owner decisions ci-cost D6, tooling-overhead D5): PR and `develop` push runs always run `pnpm test:classify`, cold `pnpm type-check`, lint and build, but Vitest runs through the same classifier as pre-commit, on the files the branch changed (`node scripts/test-staged.cjs --base <ref>`). The table above applies, except that changed files with no related tests pass instead of falling back to the full suite. The full suite (`pnpm test:run`, plus every other step of the `test` job) runs nightly (03:17 UTC) on the default branch, on a manual **Run workflow**, and whenever the classifier says full. A failed nightly run opens an issue. Release PRs run only the version check.
 
 ## Release and versioning
 

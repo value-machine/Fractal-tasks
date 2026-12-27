@@ -2,9 +2,9 @@
 
 ## Enforced by tooling (don't hand-check — run the command)
 
-`pnpm format` (Prettier, `.prettierrc.json`) · `pnpm lint` / `pnpm lint:fix` (`eslint.config.js`, extends GTS — SSOT for hooks rules, feature import bans, hardcoded colors, query deps, complexity) · `pnpm type-check` (`strict` + `noUnusedLocals` / `noUnusedParameters`; prefix intentionally unused params with `_`) · `pnpm arch:check` (layers, cycles, `@/` alias; `.claude/rules/architecture.md`).
+`pnpm format` (Prettier, `.prettierrc.json`) · `pnpm lint` / `pnpm lint:fix` (`eslint.config.js`, extends GTS — SSOT for hooks rules, feature import bans, hardcoded colors, query deps, complexity) · `pnpm type-check` (TS 7; `strict` + `noUnusedLocals` / `noUnusedParameters`; prefix intentionally unused params with `_`) · `pnpm arch:check` (layers, cycles, `@/` alias; `.claude/rules/architecture.md`).
 
-Pre-commit runs these on staged files; CI runs them in full. Fix errors; warnings are acceptable but don't add new ones.
+Pre-commit runs these on staged files; CI runs them in full. Lint uses `--max-warnings 0`: fix warnings in code like errors.
 
 ## Naming
 

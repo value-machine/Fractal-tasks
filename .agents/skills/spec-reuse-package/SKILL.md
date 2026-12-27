@@ -27,7 +27,7 @@ When this skill is done, the plan holds a compact reuse recommendation — use a
 
 ## Steps
 
-1. **What's already there:** current dependencies and shared code that already cover it.
+1. **What's already there:** current dependencies and shared code that already cover it, from the lap's research note (`What exists`) when it has one.
 2. **Worth a search?** Skip for small, bespoke logic; say so in one line.
 3. **Search, judge and shortlist** per [`references/reuse-search.md`](references/reuse-search.md).
 4. **Recommend, then stop:** one clear winner, or an honest trade-off. A new package becomes one owner question, per [`loop-refine/references/asking.md`](../loop-refine/references/asking.md).

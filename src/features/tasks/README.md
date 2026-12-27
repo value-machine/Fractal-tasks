@@ -15,7 +15,7 @@ In-repo development backlog for coding agents and local UI.
 | Layer      | Path          | Purpose                                                                                                                                             |
 | ---------- | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Components | `components/` | `TasksBacklogPanel`, `ActiveTaskList`, `ArchiveTaskList`, task rows, `TasksAutosaveIndicator`, `TasksListEmptyState`, `taskStatusUi`, `DevTasksFab` |
-| Hooks      | `hooks/`      | `useAppTasksBacklog` — CRUD, reorder, archive/restore, dirty-aware text autosave                                                                    |
+| Hooks      | `hooks/`      | `useAppTasksBacklog` composes `useTasksFeedback` (snackbar + autosave indicator), `useActiveTasksStore` (list + disk baseline), `useActiveTasksPersistence` (serialized saves, debounce), `useActiveTaskEdits` (row edits); `useTaskRowEditing` (one row's drafts) |
 | Services   | `services/`   | `appTasksDomain` (validation/logic), `appTasksApiService` (HTTP to dev API)                                                                         |
 | Types      | `types/`      | `AppTask`, `ActiveTaskStatus`, file path constants                                                                                                  |
 
