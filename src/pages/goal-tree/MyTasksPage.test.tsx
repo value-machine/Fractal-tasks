@@ -93,4 +93,44 @@ describe("MyTasksPage", () => {
     expect(await screen.findByText("Prompt copied")).toBeInTheDocument();
     expect(await navigator.clipboard.readText()).toContain("my_tasks");
   });
+
+  it("should show only the person's ready steps, as titles, when others are blocked or for an agent", async () => {
+    const human = { leaf_type: "human", leaf_who: "The council clerk", idle_days: 9 };
+    vi.mocked(fetchMyTasks).mockResolvedValue({
+      private_goals: [],
+      claimed: [],
+      steps: [
+        {
+          ...step("s1", "Blocked step", "public"),
+          ...human,
+          blocked: true,
+          waits_for: [{ id: "x", title: "The clerk's reply" }],
+        },
+        step("s2", "Agent step", "public"),
+        { ...step("s3", "Email the clerk", "public"), ...human },
+      ],
+    } as never);
+    renderWithProviders(<MyTasksPage />);
+
+    const mine = await screen.findByRole("link", { name: "Email the clerk" });
+    expect(mine).toBeVisible();
+    expect(screen.getByRole("link", { name: "Open in Claude" })).toBeVisible();
+    expect(screen.getByText("Agent step")).not.toBeVisible();
+    expect(screen.getByText("Blocked step")).not.toBeVisible();
+
+    await userEvent.click(screen.getByText("1 for your agent"));
+    expect(screen.getByText("Agent step")).toBeVisible();
+    expect(screen.getByText("Blocked step")).not.toBeVisible();
+
+    await userEvent.click(screen.getByText("1 waiting"));
+    expect(screen.getByText("Blocked step")).toBeVisible();
+    expect(screen.getByText(/The clerk's reply/)).toBeVisible();
+  });
+
+  it("should say there is nothing to do and keep the count when no step is the person's", async () => {
+    renderWithProviders(<MyTasksPage />);
+
+    expect(await screen.findByText("Nothing for you to do right now.")).toBeVisible();
+    expect(screen.getByText("2 for your agent")).toBeVisible();
+  });
 });

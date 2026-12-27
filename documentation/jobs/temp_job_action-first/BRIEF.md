@@ -58,7 +58,7 @@ Claim check: 10 confirmed · 0 refuted · 0 unverifiable
 
 Written on main cd41929 (v0.44.0); D2 answered 2026-12-27. Re-read `MyTasksPage.tsx`, `GoalNodeFrame.tsx` and `GoalRow.tsx` after updating from main: the open-in-agent lap may have added its button there.
 
-Acceptance tests (written first, failing; parked in `ACCEPTANCE_TESTS.md` until the build): `src/pages/goal-tree/MyTasksPage.test.tsx`, `src/pages/goal-tree/GoalNodePage.test.tsx`. They sit in `pages/` because `goal-tree/components` is at its file budget.
+Acceptance tests (written first; merged into the two test files that open-in-agent had added under the same names): `src/pages/goal-tree/MyTasksPage.test.tsx`, `src/pages/goal-tree/GoalNodePage.test.tsx`. They sit in `pages/` because `goal-tree/components` is at its file budget.
 
 Compliance: `app-code` (thin page, logic in the service), `testing`, `file-placement` (README staged with the code), `code-style` § Naming. No new package, no server state change, no protected file.
 
@@ -77,3 +77,9 @@ Notes for the build, from the orchestrator (2026-12-27; check them against main 
 - Adding an unsplit task must raise the "N for your agent" count (D7). Test it in `myStepGroups.test.ts`.
 - The owner's list is now about 10 open steps in 2 goals, 4 blocked. The 17-step shape stays the test case for screenshots.
 - After harness-update-3 lands, lint also fails on warnings.
+
+### Built (on main b101ba4, all steps Done)
+
+- Decided while building: the intro above the whole-list button ("Let your agent clean up what is outdated:") went too; the button now stands beside the heading. The tinted "Human action" box and the "Do" label on the card went. `GoalLabelPills` lost its last user and was removed; labels are one line under "More".
+- Not touched, because instant-open edits them: `GoalNodeDetailView.tsx`, `GoalNodePage.tsx`, `useGoalTreeQueries.ts`, `App.tsx`.
+- Measured in Chromium on invented data (17 steps, 3 goals, 9 blocked): visible words on `/me` 1304 → 57; page height on a 390 px phone 6546 → 844 px (one screen); a human step's card 158 → 95 words. No sideways scroll on phone or desktop.

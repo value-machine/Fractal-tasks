@@ -6,14 +6,11 @@ import {
   describeGoalDuration,
   describeGoalMinutes,
   describeGoalRequirement,
+  GOAL_STATUS_LABELS,
   GOAL_VERIFICATION_LABELS,
+  isGoalClosed,
 } from "@/features/goal-tree/types/goalTreeLabels";
-import {
-  GoalLabelPills,
-  GoalLeafPill,
-  GoalPrivatePill,
-  GoalStatusPill,
-} from "@/features/goal-tree/components/GoalPills";
+import { GoalPrivatePill, GoalStatusPill } from "@/features/goal-tree/components/GoalPills";
 
 const Fact = ({ term, children }: { term: string; children: string }) => (
   <div className="text-sm">
@@ -38,7 +35,12 @@ const describeEstimate = (estimate: GoalEstimate | null | undefined): string | n
 /** The details behind "More about this task": everything except what the task is and what to do. */
 const factsOf = (node: GoalNodeSummary, estimate?: GoalEstimate | null): [string, string][] => {
   const facts: [string, string | null][] = [
+    ["Who", node.leaf_who],
+    ["How", node.leaf_how],
+    ["Then", node.leaf_follow_up],
     ["How we know it worked", node.done_check],
+    ["Status", GOAL_STATUS_LABELS[node.status]],
+    ["Done by", node.leaf_type && (node.leaf_type === "human" ? "A person" : "An agent")],
     ["Time", describeGoalDuration(node.duration_minutes)],
     ["Time left below", describeEstimate(estimate)],
     [
@@ -55,6 +57,7 @@ const factsOf = (node: GoalNodeSummary, estimate?: GoalEstimate | null): [string
         ? `${node.claimed_by}, ${formatRelativeTime(node.claimed_at)}`
         : null,
     ],
+    ["Labels", node.labels.join(", ")],
   ];
   return facts.filter((fact): fact is [string, string] => Boolean(fact[1]));
 };
@@ -86,27 +89,6 @@ const GoalSplitReasoning = ({ node }: { node: GoalNodeSummary }) => {
   );
 };
 
-const HumanInstruction = ({ node }: { node: GoalNodeSummary }) => {
-  if (node.leaf_type !== "human") return null;
-  return (
-    <div className="mt-4 rounded-card border border-warning/40 bg-warning/10 p-4">
-      <h2 className="mb-2.5 text-xs font-semibold tracking-wider text-warning uppercase">
-        Human action
-      </h2>
-      <dl className="grid gap-3 sm:grid-cols-2">
-        {node.leaf_who && <Fact term="Who">{node.leaf_who}</Fact>}
-        {node.leaf_how && <Fact term="How">{node.leaf_how}</Fact>}
-        {node.leaf_follow_up && <Fact term="Then">{node.leaf_follow_up}</Fact>}
-      </dl>
-      {node.leaf_what && (
-        <blockquote className="mt-2 border-l-4 border-warning pl-3 whitespace-pre-wrap">
-          {node.leaf_what}
-        </blockquote>
-      )}
-    </div>
-  );
-};
-
 /** Facts, time and split reasoning: disclosed on request, under the card's main text. */
 export const GoalNodeFacts = ({
   node,
@@ -133,34 +115,29 @@ export const GoalNodeFacts = ({
 };
 
 /**
- * The focused task as a card: status, the title and what to do now. Its parts show as the
+ * The focused task as a card: the title and the one thing to do now. Its parts show as the
  * threads around it, so the card does not list them; the rest waits behind "More".
  */
 export const GoalNodeFrame = ({ node }: { node: GoalNodeSummary }) => (
   <article>
-    <div className="flex flex-wrap items-center gap-2">
-      <GoalStatusPill status={node.status} />
-      <GoalLeafPill leafType={node.leaf_type} />
-      <GoalPrivatePill visibility={node.visibility} />
-      <GoalLabelPills labels={node.labels} />
-    </div>
     <h1
       className={cn(
-        "mt-2 max-w-[30ch] font-heading text-3xl leading-tight font-semibold",
+        "max-w-[30ch] font-heading text-3xl leading-tight font-semibold",
         node.status === "overtaken" && "text-muted-foreground line-through"
       )}
     >
       {node.title}
     </h1>
-    {node.next_action && (
-      <p className="mt-4 max-w-[60ch] text-lg">
-        <span className="mr-2 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
-          Do
-        </span>
-        {node.next_action}
-      </p>
+    <div className="mt-2 flex flex-wrap items-center gap-2 empty:hidden">
+      {isGoalClosed(node.status) && <GoalStatusPill status={node.status} />}
+      <GoalPrivatePill visibility={node.visibility} />
+    </div>
+    {node.next_action && <p className="mt-4 max-w-[60ch] text-lg">{node.next_action}</p>}
+    {node.leaf_type === "human" && node.leaf_what && (
+      <blockquote className="mt-4 max-w-[60ch] border-l-4 border-warning pl-3 whitespace-pre-wrap">
+        {node.leaf_what}
+      </blockquote>
     )}
-    <HumanInstruction node={node} />
     {node.unclear_reason && (
       <Alert variant="warning" className="mt-3">
         Bounced back as unclear: {node.unclear_reason}
