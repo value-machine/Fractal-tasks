@@ -2,7 +2,7 @@
 
 Task: Add a task from the app · Lap: temp_job_quick-add · Harness: v0.44.0
 
-**HELD.** Build starts only when the orchestrator says `action-first` has landed (it rewrites `MyTasksPage.tsx`). `open-in-agent` landed in #46. Route B chosen (D1); route A dropped.
+Released 2026-12-27 after `open-in-agent` (#46) and `action-first` (#48). Route B chosen (D1); route A dropped.
 
 ## Problem
 A signed-in person has no way to add a task from My tasks: the page only says "Ask your agent to create a goal".
@@ -27,14 +27,14 @@ app — add a line on `/me` in the preview, on a phone and on a desktop.
 |---|---|---|---|
 | `src/pages/goal-tree/MyTasksPage.tsx` | `/me` → `useMyTasks` → list of steps grouped by goal | above the list, signed in only | ride |
 | `goal-tree` README | records "Read-only by design" | one line on the form | ride |
-| `agent-context` (hand-off part) and README | prompt string → `OpenInAgentButton` → platform's new chat | `newTaskHandoffPrompt` in `agentHandoffPrompt.ts`; the form uses `OpenInAgentButton` | ride |
+| `agent-context` (hand-off part) and README | prompt string → `OpenInAgentButton` → platform's new chat | `newTaskHandoffPrompt` in `agentHandoffPrompt.ts`; the form uses `OpenInAgent` | ride |
 
-Overlap with sibling laps: `action-first` also edits `MyTasksPage.tsx`; it must land first.
+Merged with `action-first`: one compact line; everything else shows only once 3 characters are typed; also on an empty list.
 
 Overrun rule (skill-loop D51): a diff that touches a feature area **not** in this table stops the lap.
 
 ## Foundation signals
-- `goal-tree/components/` holds 10 files, the per-layer limit: the form is page-only UI in `src/pages/goal-tree/`, as the filter bar already is.
+- `goal-tree/components/` holds 10 files, the per-layer limit: the form lives in `agent-context` (D6).
 - Absorbed: none.
 
 ## Size
@@ -42,7 +42,7 @@ S: one form on top of `open-in-agent`. No migration, function change or deploy.
 Cut into laps: none.
 
 ## Decisions
-D1 to D4 and D6 closed; D5 dropped with route A.
+D1 to D4 and D6 to D8 closed; D5 dropped with route A.
 Claim check: 13 confirmed · 0 refuted · 0 unverifiable
 
 ## Facts
@@ -56,8 +56,8 @@ Claim check: 13 confirmed · 0 refuted · 0 unverifiable
 
 Acceptance test first: a unit test on the prompt (contains the line, `create_root`, the explicit visibility, the request to state it back; quotes, newlines, `&` and `#` survive encoding) and a page test on the link.
 1. **Prompt. Done.** Build it with `open-in-agent`'s link builder and platform preference. It says: add this as a new Point At goal with `create_root`, visibility "private" (or "public" when switched), check overlap, do not split, and tell the person afterwards whether it was added as private or public. Gate: unit test.
-2. **Form** on `/me`: the submit opens the chosen platform in the same tap, so phones don't block the window; copy says the task appears once the agent has added it, and links to `/agents` for people not connected.
-3. **Records.** One line in the `goal-tree` README and one in the `agent-context` README (exception D7). Read-only stays true, and process and vision are unchanged.
+2. **Form. Done.** `NewTaskLine` on `/me`: the submit opens the chosen platform in the same tap, so phones don't block the window. No further copy (owner, action-first: less text); the prompt itself sends people without the connector to `/agents`.
+3. **Records. Done.** One line in the `goal-tree` README and one in the `agent-context` README (exception D7). Read-only stays true, and process and vision are unchanged.
 
 No function change and no deploy. Costs: a Claude account with the Point At connector is needed, plus at least one send and possibly a tool approval per task; the line leaves the app in a URL. **Private depends on the agent passing `visibility: "private"`; if it leaves it out, the goal is public.** A server-side guard would need a function change, so it is not in this lap.
 Prefilled links are undocumented by the vendors (`agentPlatform.ts`), so the form also needs the "Copy prompt" fallback.

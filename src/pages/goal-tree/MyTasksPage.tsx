@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { useAuthContext } from "@/shared/context/AuthContext";
 import { PageLoadingState } from "@/components/common/PageLoadingState";
+import { NewTaskLine } from "@/features/agent-context/components/NewTaskLine";
 import { OpenInAgent, OpenInAgentButton } from "@/features/agent-context/components/OpenInAgent";
 import {
   myTasksHandoffPrompt,
@@ -98,7 +99,7 @@ const MyStepList = ({ steps }: { steps: GoalMyStep[] }) => {
       ) : (
         <p className="mb-6 rounded-card border-2 border-dashed p-5 text-muted-foreground">
           {steps.length === 0
-            ? "Nothing here yet. Ask your agent to create a goal, or claim a step."
+            ? "Nothing here yet. Add a task above, or claim a step."
             : "Nothing for you to do right now."}
         </p>
       )}
@@ -123,7 +124,12 @@ export const MyTasksPage = () => {
         )}
       </section>
       {user ? (
-        <GoalQueryState query={tasks}>{(data) => <MyStepList steps={data.steps} />}</GoalQueryState>
+        <>
+          <NewTaskLine />
+          <GoalQueryState query={tasks}>
+            {(data) => <MyStepList steps={data.steps} />}
+          </GoalQueryState>
+        </>
       ) : (
         <SignInPanel returnPath="/me" />
       )}

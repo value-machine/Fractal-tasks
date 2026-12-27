@@ -12,8 +12,9 @@ Updated: 2026-12-27
 | D3 | Where the line lands | closed | A new root goal | loop-refine | clear-winner. Rejected: under an existing goal, which is a split and needs a hypothesis (process § 6); a separate inbox, which is a second place for tasks |
 | D4 | Fields | closed | Title and visibility only | loop-refine | clear-winner: "one line". Rejected: done check, labels, time or a person/agent mark; agents add those on focus |
 | D5 | Missing visibility on the new route | dropped | n/a: no new route | loop-plan | Route A only |
-| D6 | Form location | closed | Page-only UI in `src/pages/goal-tree/` | loop-plan | Mechanism. `goal-tree/components` is at its 10-file limit; same as the filter bar |
-| D7 | A private line in the link | closed | The typed line goes into the link, also when private | loop-build | Exception to "A private task's title never goes into the link" (`agent-context` README): a new task has no id to send instead, and the owner chose the prefilled line (D1). Accepted by the orchestrator for now, who tells the owner at the test; conditions are in the brief § In scope. Rejected: opening an empty chat and pasting the copied prompt, which is an extra step on a phone |
+| D6 | Form location | closed | `NewTaskLine` in `agent-context` | loop-build | Mechanism: it belongs to the hand-off (prompt, platform, button). Rejected: inside `MyTasksPage.tsx` (planned, but the page only composes); `goal-tree/components` is at its 10-file limit |
+| D8 | How much shows | closed | Only the field; switch, button and privacy line once 3 characters are typed | orchestrator (from the owner's "less text") | Rejected: everything always visible; a button that opens a form, which is one more tap |
+| D7 | A private line in the link | closed | The typed line goes into the link, also when private | loop-build | Exception to "A private task's title never goes into the link" (`agent-context` README): a new task has no id to send instead, and the owner chose the prefilled line (D1). Accepted by the orchestrator for now, who tells the owner at the test; conditions: a note when private is chosen, "Copy prompt" at hand; the text stays in the field. Rejected: opening an empty chat and pasting the copied prompt, which is an extra step on a phone |
 
 ## Open
 

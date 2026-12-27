@@ -127,6 +127,67 @@ describe("MyTasksPage", () => {
     expect(screen.getByText(/The clerk's reply/)).toBeVisible();
   });
 
+  it("should open Claude with the typed line, private, when a task is added to an empty list", async () => {
+    vi.mocked(fetchMyTasks).mockResolvedValue({
+      private_goals: [],
+      claimed: [],
+      steps: [],
+    } as never);
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    const user = userEvent.setup();
+    renderWithProviders(<MyTasksPage />);
+
+    await screen.findByText(/nothing here yet/i);
+    expect(screen.queryByRole("button", { name: "Private" })).not.toBeInTheDocument();
+    const line = screen.getByRole("textbox", { name: "Add a task" });
+    await user.type(line, "Book the hall & chairs");
+
+    const link = screen.getByRole("link", { name: "Open in Claude: add this task" });
+    expect(promptOf(link)).toContain('new private task in Point At: "Book the hall & chairs"');
+    expect(screen.getByText("Claude gets this text as soon as it opens.")).toBeVisible();
+
+    await user.type(line, "{Enter}");
+    expect(open).toHaveBeenCalledWith(link.getAttribute("href"), "_blank", "noopener,noreferrer");
+    expect(line).toHaveValue("Book the hall & chairs");
+    open.mockRestore();
+  });
+
+  it("should ask for a public task and drop the privacy line when Public is chosen", async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<MyTasksPage />);
+
+    await user.type(await screen.findByRole("textbox", { name: "Add a task" }), "Book the hall");
+    await user.click(screen.getByRole("button", { name: "Public" }));
+
+    const link = screen.getByRole("link", { name: "Open in Claude: add this task" });
+    expect(promptOf(link)).toContain('visibility "public"');
+    expect(screen.queryByText(/gets this text/)).not.toBeInTheDocument();
+  });
+
+  it("should start private again when the public task is replaced by another", async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<MyTasksPage />);
+
+    const line = await screen.findByRole("textbox", { name: "Add a task" });
+    await user.type(line, "Book the hall");
+    await user.click(screen.getByRole("button", { name: "Public" }));
+    await user.clear(line);
+    await user.type(line, "See the doctor");
+
+    const link = screen.getByRole("link", { name: "Open in Claude: add this task" });
+    expect(promptOf(link)).toContain('visibility "private"');
+  });
+
+  it("should not open anything when the line is too short to be a task", async () => {
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    renderWithProviders(<MyTasksPage />);
+
+    await userEvent.type(await screen.findByRole("textbox", { name: "Add a task" }), "  a {Enter}");
+    expect(open).not.toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: "Private" })).not.toBeInTheDocument();
+    open.mockRestore();
+  });
+
   it("should say there is nothing to do and keep the count when no step is the person's", async () => {
     renderWithProviders(<MyTasksPage />);
 

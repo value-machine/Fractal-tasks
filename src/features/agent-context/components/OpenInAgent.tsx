@@ -34,21 +34,22 @@ export const OpenInAgentButton = ({
 };
 
 /** The button plus a small menu: which platform it opens, and the prompt as text for any other. */
-export const OpenInAgent = ({ prompt }: { prompt: string }) => {
+export const OpenInAgent = ({ prompt, about }: { prompt: string; about?: string }) => {
   const { choices } = useAgentPlatform();
-  const [copyResult, setCopyResult] = useState<string | null>(null);
+  // Kept with its prompt: once the prompt changes, the clipboard no longer holds what is shown.
+  const [copied, setCopied] = useState<{ prompt: string; result: string } | null>(null);
   // Second copy of copying with feedback (first: CopyableBlock); extract a hook at the third.
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(prompt);
-      setCopyResult("Prompt copied");
+      setCopied({ prompt, result: "Prompt copied" });
     } catch {
-      setCopyResult("Could not copy the prompt");
+      setCopied({ prompt, result: "Could not copy the prompt" });
     }
   };
   return (
     <div className="flex flex-wrap items-center gap-1">
-      <OpenInAgentButton prompt={prompt} />
+      <OpenInAgentButton prompt={prompt} about={about} />
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button variant="ghost" size="icon" aria-label="Agent options">
@@ -70,7 +71,7 @@ export const OpenInAgent = ({ prompt }: { prompt: string }) => {
         </DropdownMenuContent>
       </DropdownMenu>
       <span role="status" className="text-sm text-muted-foreground">
-        {copyResult}
+        {copied?.prompt === prompt && copied.result}
       </span>
     </div>
   );
