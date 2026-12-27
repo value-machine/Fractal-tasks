@@ -1,8 +1,6 @@
-import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuthContext } from "@/shared/context/AuthContext";
 import { PageLoadingState } from "@/components/common/PageLoadingState";
-import { SegmentedControl } from "@/components/common/SegmentedControl";
 import { OpenInAgent, OpenInAgentButton } from "@/features/agent-context/components/OpenInAgent";
 import {
   myTasksHandoffPrompt,
@@ -15,19 +13,12 @@ import { GoalRow } from "@/features/goal-tree/components/GoalRow";
 import { GoalTreeShell } from "@/features/goal-tree/components/GoalTreeNav";
 import { useMyTasks } from "@/features/goal-tree/hooks/useGoalTreeQueries";
 import {
-  countMySteps,
   describeMyStep,
-  groupMySteps,
+  splitMySteps,
+  type FoldedSteps,
   type MyStepGroup,
 } from "@/features/goal-tree/services/myStepGroups";
-import type { GoalMyStep, GoalMyStepFilter } from "@/features/goal-tree/types/goalTree.types";
-
-const FILTERS: { value: GoalMyStepFilter; label: string }[] = [
-  { value: "all", label: "All" },
-  { value: "person", label: "Person" },
-  { value: "agent", label: "Agent" },
-  { value: "stuck", label: "Stuck" },
-];
+import type { GoalMyStep } from "@/features/goal-tree/types/goalTree.types";
 
 const GoalSection = ({ group }: { group: MyStepGroup }) => (
   <section className="mb-7">
@@ -58,40 +49,66 @@ const GoalSection = ({ group }: { group: MyStepGroup }) => (
   </section>
 );
 
+/**
+ * A step the person does: only its title, everything else is on its own page.
+ * Second copy of the link card in `GoalRow`; extract it at the third.
+ */
+const StepLine = ({ step }: { step: GoalMyStep }) => (
+  <Link
+    to={`/nodes/${encodeURIComponent(step.id)}`}
+    title={step.title}
+    className="block rounded-card border bg-card px-4 py-3.5 no-underline transition-colors hover:border-primary"
+  >
+    <span className="line-clamp-2 leading-snug font-semibold">{step.title}</span>
+  </Link>
+);
+
+/**
+ * Steps that do not need the person now: one line with a count until it is opened.
+ * Second copy of the quiet disclosure in `GoalNodeDetailView`; extract it at the third.
+ */
+const StepFold = ({ label, steps }: { label: string; steps: FoldedSteps }) => {
+  if (steps.count === 0) return null;
+  return (
+    <details className="border-t">
+      <summary className="cursor-pointer py-3.5 text-sm font-semibold text-muted-foreground select-none hover:text-foreground">
+        {steps.count} {label}
+      </summary>
+      <div className="pt-2">
+        {steps.groups.map((group) => (
+          <GoalSection key={group.id} group={group} />
+        ))}
+      </div>
+    </details>
+  );
+};
+
 const MyStepList = ({ steps }: { steps: GoalMyStep[] }) => {
-  const [filter, setFilter] = useState<GoalMyStepFilter>("all");
-  const counts = countMySteps(steps);
-  const groups = groupMySteps(steps, filter);
+  const { person, agent, waiting } = splitMySteps(steps);
   return (
     <>
-      {steps.length > 0 && (
-        <div className="mb-5 grid gap-1.5">
-          <p className="text-sm text-muted-foreground">Let your agent clean up what is outdated:</p>
-          <OpenInAgent prompt={myTasksHandoffPrompt()} />
-        </div>
-      )}
-      <div className="mb-5">
-        <SegmentedControl<GoalMyStepFilter>
-          options={FILTERS.map((f) => ({ ...f, label: `${f.label} ${counts[f.value]}` }))}
-          value={filter}
-          onValueChange={setFilter}
-        />
-      </div>
-      {groups.map((group) => (
-        <GoalSection key={group.id} group={group} />
-      ))}
-      {groups.length === 0 && (
-        <p className="rounded-card border-2 border-dashed p-5 text-muted-foreground">
+      {person.length > 0 ? (
+        <ul className="m-0 mb-6 grid list-none gap-2.5 p-0">
+          {person.map((step) => (
+            <li key={step.id}>
+              <StepLine step={step} />
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="mb-6 rounded-card border-2 border-dashed p-5 text-muted-foreground">
           {steps.length === 0
             ? "Nothing here yet. Ask your agent to create a goal, or claim a step."
-            : "Nothing under this filter."}
+            : "Nothing for you to do right now."}
         </p>
       )}
+      <StepFold label="for your agent" steps={agent} />
+      <StepFold label="waiting" steps={waiting} />
     </>
   );
 };
 
-/** The signed-in person's own list (/me): the open steps of their goals, and what they claimed. */
+/** The signed-in person's own list (/me): what they can do now, the rest folded under it. */
 export const MyTasksPage = () => {
   const { user, loading } = useAuthContext();
   const tasks = useMyTasks(user?.id ?? null);
@@ -99,11 +116,11 @@ export const MyTasksPage = () => {
 
   return (
     <GoalTreeShell>
-      <section className="mb-5">
-        <h1 className="mb-1.5 font-heading text-3xl font-semibold">My tasks</h1>
-        <p className="max-w-[70ch] text-muted-foreground">
-          The open steps of your goals and everything you claimed.
-        </p>
+      <section className="mb-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <h1 className="font-heading text-3xl font-semibold">My tasks</h1>
+        {user && Boolean(tasks.data?.steps.length) && (
+          <OpenInAgent prompt={myTasksHandoffPrompt()} />
+        )}
       </section>
       {user ? (
         <GoalQueryState query={tasks}>{(data) => <MyStepList steps={data.steps} />}</GoalQueryState>

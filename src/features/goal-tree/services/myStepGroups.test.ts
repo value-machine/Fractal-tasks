@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { GoalMyStep } from "@/features/goal-tree/types/goalTree.types";
-import { countMySteps, describeMyStep, groupMySteps } from "./myStepGroups";
+import { describeMyStep, splitMySteps, type FoldedSteps } from "./myStepGroups";
 
 const step = (id: string, overrides: Partial<GoalMyStep> = {}): GoalMyStep =>
   ({
@@ -29,29 +29,38 @@ const steps = [
   step("taken", { leaf_type: "human", claimed_by: "Bob" }),
 ];
 
-const idsByGoal = (filter: Parameters<typeof groupMySteps>[1]): Record<string, string[]> =>
-  Object.fromEntries(groupMySteps(steps, filter).map((g) => [g.id, g.steps.map((s) => s.id)]));
+const idsByGoal = ({ groups }: FoldedSteps): Record<string, string[]> =>
+  Object.fromEntries(groups.map((g) => [g.id, g.steps.map((s) => s.id)]));
 
 describe("myStepGroups", () => {
-  it("should put actionable steps before stuck ones per goal when showing all", () => {
-    expect(idsByGoal("all")).toEqual({
-      g1: ["mine", "human", "agent", "blocked", "taken"],
-      g2: ["other goal"],
-    });
+  it("should put every step in exactly one part when splitting", () => {
+    const { person, agent, waiting } = splitMySteps(steps);
+    expect(person.map((s) => s.id)).toEqual(["human"]);
+    expect(idsByGoal(agent)).toEqual({ g1: ["mine", "agent"], g2: ["other goal"] });
+    expect(idsByGoal(waiting)).toEqual({ g1: ["blocked", "taken"] });
+    expect([person.length, agent.count, waiting.count]).toEqual([1, 3, 2]);
   });
 
-  it("should drop goals without matching steps when a filter is on", () => {
-    expect(idsByGoal("person")).toEqual({ g1: ["human"] });
-    expect(idsByGoal("stuck")).toEqual({ g1: ["blocked", "taken"] });
+  it("should raise the agent count when a task that is not split yet is added", () => {
+    const before = splitMySteps(steps).agent.count;
+    expect(splitMySteps([...steps, step("errand")]).agent.count).toBe(before + 1);
   });
 
-  it("should put a step that holds others up first when kinds are equal", () => {
-    const [group] = groupMySteps([step("a"), step("b", { blocks_open: 2 })], "all");
-    expect(group.steps.map((s) => s.id)).toEqual(["b", "a"]);
+  it("should count a step as waiting when the person claimed it but it is blocked", () => {
+    const claimed = step("a", { leaf_type: "human", claimed_by_me: true, blocked: true });
+    expect(splitMySteps([claimed]).person).toEqual([]);
+    expect(describeMyStep(claimed)).toBe("Blocked");
   });
 
-  it("should count every step under exactly one filter when counting", () => {
-    expect(countMySteps(steps)).toEqual({ all: 6, person: 1, agent: 3, stuck: 2 });
+  it("should put a claimed step first and then one that holds others up, then the longest idle when ordering", () => {
+    const human = { leaf_type: "human" } as const;
+    const { person } = splitMySteps([
+      step("a", human),
+      step("idle", { ...human, idle_days: 9 }),
+      step("b", { ...human, blocks_open: 2 }),
+      step("c", { ...human, claimed_by: "Me", claimed_by_me: true }),
+    ]);
+    expect(person.map((s) => s.id)).toEqual(["c", "b", "idle", "a"]);
   });
 
   it("should say what a step needs when it is not marked for anyone", () => {

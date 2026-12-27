@@ -3,6 +3,7 @@ import { NavLink, useNavigate } from "react-router-dom";
 import { Input } from "@/components/common/Input";
 import { useAuthContext } from "@/shared/context/AuthContext";
 import { cn } from "@/shared/utils/cn";
+import { useRememberList } from "@/features/goal-tree/hooks/useLastList";
 
 const NAV_ITEMS = [
   { to: "/", label: "Tree", end: true },
@@ -62,9 +63,13 @@ export const GoalTreeShell = ({
 }: {
   children: ReactNode;
   initialQuery?: string;
-}) => (
-  <div className="flex min-h-0 flex-1 flex-col">
-    <GoalTreeNav initialQuery={initialQuery} />
-    <div className="min-h-0 flex-1 overflow-y-auto pt-2 pb-8">{children}</div>
-  </div>
-);
+}) => {
+  useRememberList();
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      <GoalTreeNav initialQuery={initialQuery} />
+      <div className="min-h-0 flex-1 overflow-y-auto pt-2 pb-8">{children}</div>
+    </div>
+  );
+};

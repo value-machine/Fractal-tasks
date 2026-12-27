@@ -3,6 +3,7 @@ import { z } from "npm:zod@4.6.7";
 
 import { withoutNulls } from "./agentPayload.ts";
 import { actorFor } from "./contributors.ts";
+import { myTaskList } from "./myTaskList.ts";
 import { PROCESS_DOC } from "./processDoc.ts";
 import { RELATION_MEANING, RELATION_TYPES } from "./relations.ts";
 import { ProcessError, type Store } from "./store.ts";
@@ -18,7 +19,7 @@ How to take part:
 - Do not plan past an open decision: when later steps depend on the outcome of an earlier one (which town, which partner, what a reply says), split only up to that decision and mark the later steps blocked_by it. A blocked task cannot be split until its blocker is done.
 - After creating or splitting, check the check_overlap list: if your new task makes any of them unnecessary once done, relate it with "overtakes"; if it is the same task, use "duplicate_of".
 - Context goes in as links (a document, a page, a result you wrote elsewhere); Point At stores no files.
-- Goals are public by default. A personal goal ("battle my own loneliness") can be created private: only its owner and their agents see it. A private step can "also_serve" a public goal; the public goal then shows only a count of such steps. my_tasks lists the person's own private goals and claimed tasks.
+- Goals are public by default. A personal goal ("battle my own loneliness") can be created private: only its owner and their agents see it. A private step can "also_serve" a public goal; the public goal then shows only a count of such steps. my_tasks lists the person's own work: every open task they own with nothing open below it, public or private, plus the tasks they claimed.
 - A human step that waits on someone else (a reply, a decision) gets a follow_up when you mark it as a leaf; reporting it done then creates that follow-up task, so the waiting stays visible. There are no reminders or timers: idle_days and blocks_open in every work list show what has stalled.
 - Claim before you work, and report back afterwards. Reviews of a split must come from someone other than its author.`;
 
@@ -469,10 +470,12 @@ export function createMcpServer(store: Store, identity: McpIdentity = {}): McpSe
     {
       title: "My own tasks",
       description:
-        "The signed-in person's own list: their private goals and the open tasks they claimed.",
+        "The signed-in person's own list, the same as their My tasks page. `steps` holds every open task they own with nothing open below it, public or private, plus every open task they claimed; at most 200, oldest first (`steps_note` says when it may be cut off). " +
+        "Each names its goal, who does it (`done_by`), whether it is blocked and by what they may see, and how long it has been idle. An undecided step without children still needs a split or mark_leaf; one whose children are all closed needs a check whether it is done. " +
+        "`private_goals` (closed ones included) and `claimed` hold those tasks in full. Goals without an owner, such as those made before sign-in existed, show only the steps the person claimed.",
       annotations: { readOnlyHint: true },
     },
-    () => run(async () => withoutNulls(await store.myTasks()))
+    () => run(async () => withoutNulls(await myTaskList(store)))
   );
 
   server.registerTool(

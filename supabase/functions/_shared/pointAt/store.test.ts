@@ -7,8 +7,9 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import type { Db } from "./db.ts";
 import { createMigratedPglite } from "./pgliteDb.ts";
+import { myTaskList } from "./myTaskList.ts";
 import { NEIGHBOURHOOD_PER_PARENT } from "./neighbourhood.ts";
-import { ProcessError, Store } from "./store.ts";
+import { MY_STEPS_LIMIT, ProcessError, Store, type MyStep } from "./store.ts";
 
 let db: Db;
 let reset: () => Promise<void>;
@@ -533,6 +534,72 @@ describe("private goals", () => {
       waits_for: [{ id: ask.id, title: "Ask" }],
     });
     expect(byId.get(bobs.id)).toMatchObject({ goal_id: bobs.id, claimed_by_me: true });
+  });
+
+  it("should give an agent the open steps of public and private goals when it reads the person's list", async () => {
+    const { root, step } = await alicesPrivateGoal();
+    const { goal, ask, use } = await as(ALICE_ID, async (s) => {
+      const panel = await s.createRoot({ title: "Public goal" }, "Alice");
+      const { children } = await s.split(
+        panel.id,
+        { hypothesis: "h", children: [{ title: "Ask" }, { title: "Use" }] },
+        "Alice"
+      );
+      const [first, second] = children;
+      await s.markLeaf(first.id, humanLeaf, "Alice");
+      await s.relate({ fromId: second.id, toId: first.id, type: "blocked_by" }, "Alice");
+      return { goal: panel, ask: first, use: second };
+    });
+    await as(BOB_ID, (s) => s.createRoot({ title: "Bob's goal" }, "Bob"));
+
+    const list = await as(ALICE_ID, (s) => myTaskList(s));
+    expect(list.private_goals.map((g) => g.id)).toEqual([root.id]);
+    expect(list.claimed).toEqual([]);
+    expect(list.steps_note).toBeUndefined();
+    const byId = new Map(list.steps.map((line) => [line.id, line]));
+    expect([...byId.keys()].sort()).toEqual([step.id, ask.id, use.id].sort());
+    expect(byId.get(ask.id)).toMatchObject({ done_by: "person", goal: goal.title, visibility: "public" });
+    expect(byId.get(step.id)).toMatchObject({ goal: root.title, visibility: "private" });
+    expect(byId.get(use.id)).toEqual({
+      id: use.id,
+      title: "Use",
+      goal: "Public goal",
+      status: use.status,
+      done_by: "undecided",
+      child_count: 0,
+      done_child_count: 0,
+      claimed_by: null,
+      claimed_by_me: false,
+      blocked: true,
+      waits_for: [{ id: ask.id, title: "Ask" }],
+      visibility: "public",
+      idle_days: 0,
+    });
+  });
+
+  it("should show an agent that all parts are closed when a goal's last step is done", async () => {
+    const goal = await as(ALICE_ID, async (s) => {
+      const root = await s.createRoot({ title: "Public goal" }, "Alice");
+      const { children } = await s.split(
+        root.id,
+        { hypothesis: "h", children: [{ title: "Done" }, { title: "Not needed" }] },
+        "Alice"
+      );
+      await s.report(children[0].id, { outcome: "done", evidence: "Seen" }, "Alice");
+      await s.overtake(children[1].id, "Not needed", "Alice");
+      return root;
+    });
+    const { steps } = await as(ALICE_ID, (s) => myTaskList(s));
+    expect(steps).toMatchObject([{ id: goal.id, child_count: 2, done_child_count: 2 }]);
+  });
+
+  it("should say the list is cut off when a person has more steps than one read returns", async () => {
+    const steps = Array.from({ length: MY_STEPS_LIMIT }, () => ({ leaf_type: null }) as MyStep);
+    const list = await myTaskList({
+      myTasks: () => Promise.resolve({ private_goals: [], claimed: [] }),
+      mySteps: () => Promise.resolve(steps),
+    });
+    expect(list.steps_note).toContain(String(MY_STEPS_LIMIT));
   });
 
   it("should refuse to list steps when nobody is signed in", async () => {

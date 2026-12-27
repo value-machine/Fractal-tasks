@@ -7,6 +7,41 @@ History of the decisions jobs made: what was chosen, what was rejected, and why.
 - **Who writes it:** `loop-ship` appends the lap's closed rows from its scratch `DECISIONS.md` in the ship commit ([`loop-ship`](../.agents/skills/loop-ship/SKILL.md)). Earlier job logs were deleted in #16; only the ones still cited are restored below from `a920c0d^`.
 - **`Lessons:` lines:** a lesson persisted during a job adds `Lessons: Lesson-scope: <repo|harness> — <file § section>` to that job's section ([`meta-learn-lessons`](../.agents/skills/meta-learn-lessons/references/lesson-procedure.md) § 4). `harness` marks a lesson any fork of the harness could use; adoption guides gather those lines.
 
+## action-first — claude/action-first
+
+My tasks opens on what the person can do now; a task's card leads with the one thing to do.
+
+| id | topic | status | choice | source | notes |
+|----|-------|--------|--------|--------|-------|
+| D1 | Where the not-ready steps go | closed | A closed fold with a count, under the ready list | loop-refine | clear-winner. Rejected: keep the filter with a "Ready" default (four choices stay on screen); a separate page (more than one tap, more code) |
+| D2 | Which ready steps open on screen | closed | Only the person's own; ready agent steps in their own closed fold | owner | Owner, in this session, 2026-12-27: "Agent steps are for agents so should be viewable but not by default". Rejected: person's first, then the agent's, in one list (was recommended) |
+| D3 | Grouping of ready steps | closed | Flat, no goal headings; the fold keeps groups by goal | loop-refine | clear-winner on the owner's "more text than it needs". Rejected: goal headings (up to 3 lines of text above few lines); goal name on every line. The task page still shows its place. Replaces "grouped by goal" in the goal-tree README |
+| D4 | Text of a human step on its card | closed | The text to send or do stays; who, how and what follows go first under "More about this task" | loop-refine | clear-winner: in the live Actions list titles already name who and what. Rejected: keep who and how on the card (long prose, the text the owner objects to); fold the message too (it is the thing to do). Narrows the README line of 2026-12-07 in its own direction |
+| D5 | Status on the card | closed | Shown only when done or overtaken; "Private" stays; the rest folds | loop-refine | clear-winner. Rejected: hide always (a finished task would look open); keep always |
+| D6 | Naming the blocker on a blocked task's card | closed | considered, not built | loop-refine | The fold on `/me` and "Related goals" name it. Changes the call: the owner opens blocked tasks and doesn't see why they can't act |
+| D7 | Unsplit task (no person or agent marked) | closed | In the "for your agent" fold, labelled "To split" | loop-refine | clear-winner: the count keeps a quickly added errand findable, and it is not shown as urgent; follows D2 and the README (splitting is agent work). Rejected: on the opening list (reads as urgent, not yet a concrete step); a third fold (more on screen) |
+
+## my-tasks-mcp — claude/my-tasks-mcp
+
+Agents get the same open steps as the My tasks page; open-in-agent asked them to clean up a list they saw only part of.
+
+| id | topic | status | choice | source | notes |
+|----|-------|--------|--------|--------|-------|
+| D1 | brief | closed | Building: the MCP tool `my_tasks` also returns the open steps the My tasks page shows. Not: any change to the page or the website API. Size: XS. | loop-refine | Success check: an agent reading `my_tasks` gets the open steps of the person's public goals, not only private goals and claims · Owner test: none in the app; after the deploy, "Open in Claude" on My tasks should list steps of public goals · Edge: `point-at` function — ride |
+| D2 | Shape of a step | closed | A short line per step (id, title, goal, status, who does it, how many parts and how many are closed, claim, blocked and by what, visibility, idle days), next to the unchanged `private_goals` and `claimed` | loop-refine | clear-winner: up to 200 full task records would fill an agent's context, and `focus_node` gives the rest. Rejected: the page's full `steps`; replacing the current fields (breaks agents that read them) |
+| D3 | More than 200 steps | closed | The tool says the list may be cut off (`steps_note`) | loop-build | clear-winner: otherwise an agent takes a cut-off list for the whole one. Rejected: paging (nobody is near the limit as far as known) |
+
+## instant-open — claude/instant-open
+
+| id | topic | status | choice | source | notes |
+|----|-------|--------|--------|--------|-------|
+| D1 | how the wait goes away | closed | show the clicked row's own data while details load | loop-refine | clear-winner; list rows carry the full summary the card shows. Rejected: a faster function or a combined endpoint (needs a deploy, still a round trip); persisting the cache (private data on disk) |
+| D2 | fetch on hover or touch | closed | not built | loop-refine | clear-winner; after D1 it only speeds up "More", at one function call per hovered row |
+| D3 | details still loading | closed | "More about this task" says it is loading | loop-refine | clear-winner; empty panels would claim a task has no history or relations. Rejected: hiding "More" until loaded (the card jumps) |
+| D4 | top-left arrow on a task | closed | back to the list the person came from; to all goals when the task was opened directly; its label says where it goes | orchestrator | decided by the orchestrator session, not an owner answer; the owner judges it on the preview. Rejected: keep "All goals" always |
+| D5 | how the arrow knows the list | closed | the shared page frame notes the last list shown in this page load | loop-build | clear-winner; covers every link, also in pages other laps are editing. Rejected: router state on each link (easy to miss one, and `MyTasksPage.tsx` was off limits); history back (can leave the app) |
+| D6 | the request fails while a known card shows | closed | the error replaces the card, as before | loop-check | clear-winner; an old row must not keep looking live when the task is gone, and the API's errors do not tell gone from offline. Rejected: keep the card and show the error under "More" |
+
 ## open-in-agent — claude/open-in-agent
 
 One button from a task to the person's own agent, with a prompt filled in.

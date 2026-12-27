@@ -12,6 +12,8 @@ import { cn } from "@/shared/utils/cn";
 
 export interface TaskZoomViewProps {
   focusId: string;
+  /** Where the arrow at the top leads, and what that place is called. */
+  back: { to: string; label: string };
   /** The task's own card body; the zoom view only frames, places and scales it. */
   renderCard: (id: string) => ReactNode;
   /** Tasks that are the signed-in person's: ringed wherever they show. */
@@ -81,14 +83,15 @@ const ZoomButtons = ({ controls }: { controls: ZoomStageControls }) => (
   </div>
 );
 
-const ZoomTopBar = ({ title }: { title: string }) => (
+const ZoomTopBar = ({ title, back }: { title: string; back: TaskZoomViewProps["back"] }) => (
   <div
     data-zoom-controls=""
     className="dark absolute inset-x-0 top-0 flex h-12 items-center gap-2 px-3 text-foreground"
   >
     <Link
-      to="/"
-      aria-label="All goals"
+      to={back.to}
+      aria-label={`Back to ${back.label}`}
+      title={`Back to ${back.label}`}
       className="grid size-9 place-items-center rounded-button text-muted-foreground hover:bg-accent hover:text-foreground"
     >
       <ArrowLeft />
@@ -102,7 +105,13 @@ const ZoomTopBar = ({ title }: { title: string }) => (
  * cards around it, like a whiteboard. Far tasks are drawn cheaply on a canvas (dots and plates)
  * and only the few close enough to read get DOM cards.
  */
-export const TaskZoomView = ({ focusId, renderCard, mineIds, onFocus }: TaskZoomViewProps) => {
+export const TaskZoomView = ({
+  focusId,
+  back,
+  renderCard,
+  mineIds,
+  onFocus,
+}: TaskZoomViewProps) => {
   const z = useZoomStage({ focusId, mineIds, onFocus });
 
   return (
@@ -153,7 +162,7 @@ export const TaskZoomView = ({ focusId, renderCard, mineIds, onFocus }: TaskZoom
           {z.hover.task.title}
         </div>
       )}
-      <ZoomTopBar title={z.root?.title ?? ""} />
+      <ZoomTopBar title={z.root?.title ?? ""} back={back} />
       <ZoomButtons controls={z.controls} />
       {z.failed && (
         <Alert variant="destructive" className="absolute inset-x-4 bottom-20 mx-auto max-w-md">

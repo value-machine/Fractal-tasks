@@ -1,4 +1,5 @@
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useCallback } from "react";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   fetchMyTasks,
   fetchGoalNode,
@@ -6,6 +7,7 @@ import {
   fetchGoalRoots,
   searchGoals,
 } from "@/features/goal-tree/services/goalTreeApiService";
+import { knownGoalDetail } from "@/features/goal-tree/services/knownGoal";
 import type { GoalRole, GoalWorkFilters } from "@/features/goal-tree/types/goalTree.types";
 
 /** Hierarchical query keys: [resource, subResource, ...params]. */
@@ -29,12 +31,32 @@ export const useGoalRoots = () =>
     staleTime: GOAL_TREE_STALE_MS,
   });
 
-export const useGoalNode = (id: string) =>
-  useQuery({
+/**
+ * One task. Until its own answer is in, it shows what a loaded list or parent already says about
+ * it (`isPlaceholderData`), so a click never waits for the network to see the title and action.
+ * `userId` keeps another person's own list, left in the cache by an ended session, out of it.
+ */
+export const useGoalNode = (id: string, userId: string | null) => {
+  const queryClient = useQueryClient();
+  const placeholderData = useCallback(() => {
+    const own = goalTreeKeys.myTasks(userId ?? "");
+    const loaded = queryClient.getQueryCache().findAll({
+      queryKey: goalTreeKeys.all,
+      predicate: ({ queryKey }) => queryKey[1] !== own[1] || queryKey[2] === own[2],
+    });
+    const freshestFirst = loaded.sort((a, b) => b.state.dataUpdatedAt - a.state.dataUpdatedAt);
+    return knownGoalDetail(
+      freshestFirst.map((query) => query.state.data),
+      id
+    );
+  }, [queryClient, id, userId]);
+  return useQuery({
     queryKey: goalTreeKeys.node(id),
     queryFn: () => fetchGoalNode(id),
+    placeholderData,
     staleTime: GOAL_TREE_STALE_MS,
   });
+};
 
 export const useGoalSearch = (query: string) =>
   useQuery({
