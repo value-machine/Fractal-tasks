@@ -7,14 +7,13 @@ Updated: 2026-12-27
 
 | id | topic | status | choice | source | notes |
 |----|-------|--------|--------|--------|-------|
+| D1 | Who saves the line | closed | The line opens the person's agent platform, which adds it through MCP | owner (relayed by the orchestrator) | "Oh read only is ok then i think. We keep the rules for now." Rejected: the app saves it, the first write from the website |
+| D2 | Visibility in the prompt | closed | Private preselected, with a switch to public | orchestrator | Not in the owner's quoted words. Applies to this form only; the recorded public default (owner, 2026-11-23) stays for MCP. Rejected: public preselected; no preselection; reading it from the line, where a word like "public" in a title could publish it |
 | D3 | Where the line lands | closed | A new root goal | loop-refine | clear-winner. Rejected: under an existing goal, which is a split and needs a hypothesis (process § 6); a separate inbox, which is a second place for tasks |
 | D4 | Fields | closed | Title and visibility only | loop-refine | clear-winner: "one line". Rejected: done check, labels, time or a person/agent mark; agents add those on focus |
-| D5 | Missing visibility on the new route | closed | Refused with 400 (route A) | loop-plan | clear-winner. Rejected: falling back to the store's public default, which could publish a personal task by accident |
+| D5 | Missing visibility on the new route | dropped | n/a: no new route | loop-plan | Route A only |
 | D6 | Form location | closed | Page-only UI in `src/pages/goal-tree/` | loop-plan | Mechanism. `goal-tree/components` is at its 10-file limit; same as the filter bar |
 
 ## Open
 
-| id | topic | status | options briefly | blocked phase |
-|----|-------|--------|-----------------|---------------|
-| D1 | Who saves the line | open | A: the app saves it (reverses "Read-only by design", `goal-tree` README) / B: it opens Claude, which adds it through MCP | build |
-| D2 | Visibility preselected in the line | open | Private, with a switch to public (recommended) / Public, with a switch to private / No preselection, pick each time. Recorded: "public by default" (owner, 2026-11-23) | build |
+None.
