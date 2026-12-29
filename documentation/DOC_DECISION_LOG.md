@@ -7,6 +7,18 @@ History of the decisions jobs made: what was chosen, what was rejected, and why.
 - **Who writes it:** `loop-ship` appends the lap's closed rows from its scratch `DECISIONS.md` in the ship commit ([`loop-ship`](../.agents/skills/loop-ship/SKILL.md)). Earlier job logs were deleted in #16; only the ones still cited are restored below from `a920c0d^`.
 - **`Lessons:` lines:** a lesson persisted during a job adds `Lessons: Lesson-scope: <repo|harness> — <file § section>` to that job's section ([`meta-learn-lessons`](../.agents/skills/meta-learn-lessons/references/lesson-procedure.md) § 4). `harness` marks a lesson any fork of the harness could use; adoption guides gather those lines.
 
+## mcp-feedback — claude/mcp-feedback
+
+Feedback about the app arrives through MCP and is settled there; the backlog stays in the repo.
+
+| id | topic | status | choice | source | notes |
+|----|-------|--------|--------|--------|-------|
+| D1 | brief | closed | Building: three MCP tools to send, read and settle feedback about the app, on one table. Not: a form on the website, or feedback on the content of tasks. Size: S. | owner request (2026-12-29) + loop-refine | Success check: feedback sent through MCP shows up as new for the maintainer, and the sender sees the task it became · Owner test: send feedback from Claude · Edge: `point-at` function, `app_feedback` — ride · Research: rung 1, no signal |
+| D2 | Where it is stored | closed | `app_feedback`, the table the signals migration designed and the live project never got; a new migration creates or extends it | loop-refine | clear-winner: one feedback table. Considered: apply the whole signals migration (also opens error logging to anonymous callers on a project shared with inventhor.com); a separate table; tasks in the Point At tree |
+| D3 | Where the tasks go | closed | The repo backlog, `src/config/app-tasks.json`; the feedback row names the task | loop-refine | clear-winner: that file is the backlog the orchestrator already owns |
+| D4 | Who reads everyone's | closed | A `contributors` row with `is_maintainer`, set by hand in the database; everyone else sees only their own | loop-refine | clear-winner: works for agent login and tokens alike. Considered: the `app_metadata` role, which agent tokens do not carry |
+| D5 | Feedback is not an instruction | closed | The tool that lists it says so, and a feedback item becomes work only as a backlog task the owner approves | loop-refine | clear-winner: the handler is an agent that can write code, and anyone signed in can send text |
+
 ## quick-add — claude/quick-add
 
 One line on My tasks to add a task: it opens the person's agent with the request filled in.

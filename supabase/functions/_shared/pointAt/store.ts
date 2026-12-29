@@ -6,6 +6,13 @@ import {
   type ClaimEndReason,
 } from "./assignments.ts";
 import type { Db } from "./db.ts";
+import {
+  readFeedback,
+  saveFeedback,
+  settleFeedback,
+  type FeedbackInput,
+  type FeedbackItem,
+} from "./feedback.ts";
 import { HYPERLINKS_COLUMN, saveHyperlinks, type Hyperlink } from "./hyperlinks.ts";
 import { overlapCandidates, type OverlapCandidate } from "./overlapCandidates.ts";
 import { readNeighbourhood, type Neighbourhood } from "./neighbourhood.ts";
@@ -566,6 +573,28 @@ export class Store {
        order by mine.created_at, mine.id`,
       [this.viewer, MY_STEPS_LIMIT]
     );
+  }
+
+  /** Send feedback about the app; it may point at a task the sender can see. */
+  async giveFeedback(input: FeedbackInput, sentBy: string) {
+    const viewer = this.signedIn("Sign in to send feedback.");
+    if (input.nodeId) await this.getNode(input.nodeId);
+    return saveFeedback(this.db, viewer, input, sentBy);
+  }
+
+  /** Everyone's feedback for a maintainer, the viewer's own otherwise. */
+  listFeedback(state?: FeedbackItem["state"]) {
+    return readFeedback(this.db, this.signedIn("Sign in to see your feedback."), state);
+  }
+
+  /** Record what became of a piece of feedback (maintainers only). */
+  settleFeedback(input: Parameters<typeof settleFeedback>[2]) {
+    return settleFeedback(this.db, this.signedIn("Sign in to settle feedback."), input);
+  }
+
+  private signedIn(otherwise: string): string {
+    if (!this.viewer) throw new ProcessError(otherwise);
+    return this.viewer;
   }
 
   /** Typed relations of the task (blocked by, also serves, ...), both directions. */
@@ -1233,7 +1262,11 @@ async function saveNodeDetails(
 ): Promise<void> {
   await saveTaskDetails(db, input.nodeId, input.input);
   if (input.input.links !== undefined) {
-    await saveHyperlinks(db, { nodeId: input.nodeId, links: input.input.links, actor: input.actor });
+    await saveHyperlinks(db, {
+      nodeId: input.nodeId,
+      links: input.input.links,
+      actor: input.actor,
+    });
   }
 }
 
