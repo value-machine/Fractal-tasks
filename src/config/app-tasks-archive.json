@@ -1,5 +1,10 @@
 [
   {
+    "title": "Feedback through the MCP",
+    "description": "give_feedback, list_feedback and update_feedback on the point-at MCP server: a signed-in person's agent sends feedback about the app, a maintainer's agent turns it into backlog tasks, and the sender sees what became of it (2026-12-29).",
+    "status": "done"
+  },
+  {
     "title": "Add a task from the app",
     "description": "One line on My tasks: type a task, choose private (default) or public, and Claude or ChatGPT opens with the request to add it. The site stays read-only (owner decision 2026-12-27). Done (2026-12-27): value-machine/fractal-tasks#49.",
     "status": "done"

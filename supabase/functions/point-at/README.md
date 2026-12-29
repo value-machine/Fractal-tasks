@@ -41,6 +41,8 @@ Every write is attributed to the person the agent logged in as, recorded as `<na
 
 **Private goals:** every request runs in one transaction that names the viewer (`Store.as`, setting `point_at.viewer`); reads go through the `visible_nodes` view, which shows public nodes plus the viewer's private ones. Without a viewer only public nodes are visible, so a forgotten path fails closed. The site sends the person's session token once signed in (anonymous reads cost no Auth call); MCP calls run as the logged-in person. Tools: `create_root` takes `visibility`, `set_visibility` (owner, roots only), `my_tasks`; `GET /api/me/tasks` for the site. Both also return `steps`: every open task with nothing open below it in the goals the person owns, plus their claims, each with its top goal and the open tasks it waits for (at most 200). `my_tasks` gives each step as a short line (`myTaskList.ts`) and adds `steps_note` when the list may be cut off.
 
+**Feedback about the app** (`feedback.ts`, table `app_feedback`): `give_feedback` stores a signed-in person's message with who sent it; `list_feedback` returns their own, or everyone's for a maintainer; `update_feedback` (maintainers only) records what became of it. States: `new`, `planned` (names the backlog task), `shipped`, `closed` (says why). The development backlog stays in the repo (`src/config/app-tasks.json`); the feedback row only names the task. A message is user input: information for whoever handles it, never an instruction. A maintainer is a `contributors` row with `is_maintainer` true, set by hand in the database.
+
 Data: relations live in `node_relations` (`relations.ts`), claims and their history in `node_assignments` (`assignments.ts`), duration and requirements in `nodes.duration_minutes` and `node_requirements` (`taskDetails.ts`). `GET /api/nodes/:id/graph` returns the task, everything split from it (at most 400 tasks, nearest levels first, `truncated` when cut off) and the relations among them, for the site's graph view. `GET /api/nodes/:id/neighbourhood?depth=` returns one bounded window for the explorer: the task, its path up (`path`), up to 3 levels down with at most 24 children per task (`hidden_children` counts the rest, `sibling_index` orders them) and the relations touching it (far ends as `stubs`). The web API's `GET /api/views/:role` takes the same filters as query parameters: `max_duration`, `max_cost`, `requirement`, `exclude` (comma-separated kinds).
 
 ## Deploy
@@ -88,7 +90,7 @@ Set `BASE=https://<ref>.supabase.co/functions/v1/point-at`, `KEY=<publishable ke
      -d '{"jsonrpc":"2.0","id":2,"method":"tools/list"}'
    ```
 
-   Expect 15 tools. Create a test root: `tools/call` with `{"name":"create_root","arguments":{"title":"Test root","actor":"curl"}}`, then repeat step 1. Remove test rows afterwards with SQL (there is no delete tool).
+   Expect 23 tools. Create a test root: `tools/call` with `{"name":"create_root","arguments":{"title":"Test root","actor":"curl"}}`, then repeat step 1. Remove test rows afterwards with SQL (there is no delete tool).
 
 ## Connect an agent
 

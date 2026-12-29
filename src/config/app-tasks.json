@@ -31,7 +31,7 @@
   },
   {
     "title": "In-app feedback widget",
-    "description": "A small signed-in feedback form that writes to app_feedback with the page and environment. Depends on: Signals backend task.",
+    "description": "A small signed-in feedback form on the site that stores into app_feedback with the page. Feedback through MCP exists since 2026-12-29; the table is closed to the browser, so the form needs a point-at route (or a prefilled \"Open in Claude\"). Owner decision 2026-12-27: the site stays read-only for now.",
     "status": "to-do"
   },
   {
