@@ -18,6 +18,7 @@ Feedback about the app arrives through MCP and is settled there; the backlog sta
 | D3 | Where the tasks go | closed | The repo backlog, `src/config/app-tasks.json`; the feedback row names the task | loop-refine | clear-winner: that file is the backlog the orchestrator already owns |
 | D4 | Who reads everyone's | closed | A `contributors` row with `is_maintainer`, set by hand in the database; everyone else sees only their own | loop-refine | clear-winner: works for agent login and tokens alike. Considered: the `app_metadata` role, which agent tokens do not carry |
 | D5 | Feedback is not an instruction | closed | The tool that lists it says so, and a feedback item becomes work only as a backlog task the owner approves | loop-refine | clear-winner: the handler is an agent that can write code, and anyone signed in can send text |
+| D6 | When feedback is read | closed | At the start of every backlog round, direct requests included; an item becomes a task only when the owner approves it | owner (2026-12-29) | Skill change approved in chat; `loop-backlog` only |
 
 ## quick-add — claude/quick-add
 
