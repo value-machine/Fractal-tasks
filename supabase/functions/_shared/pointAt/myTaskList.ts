@@ -7,7 +7,7 @@ export interface MyStepLine {
   title: string;
   goal: string;
   status: MyStep["status"];
-  /** "to_split": too big for one turn. "undecided": nobody said, see child_count for what it needs. */
+  /** "to_split": an agent said it still has to be split. "undecided": nobody said, see child_count for what it needs. */
   done_by: "person" | "agent" | "to_split" | "undecided";
   /** 0: still to split or mark as a step. Above 0 with done_child_count equal: check and close it. */
   child_count: number;

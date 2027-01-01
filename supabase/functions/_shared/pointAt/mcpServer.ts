@@ -80,7 +80,7 @@ const links = z
   );
 
 /** What a step a person does needs, so they never have to guess. */
-const personStep = {
+const personStepFields = {
   who: z.string().optional().describe("Step a person does: the exact recipient or target."),
   what: z
     .string()
@@ -102,7 +102,7 @@ const personStep = {
 };
 
 /** Who does a new step. Optional for agents that still hold an older tool list. */
-const stepDoer = {
+const stepDoerFields = {
   done_by: z
     .enum(STEP_DOERS)
     .optional()
@@ -110,12 +110,12 @@ const stepDoer = {
       'Who does this step; always say it. "person": it needs a person\'s access or presence; also give done_check, who, what and how. "agent": an agent can finish it in one run without human input; also give done_check. "split": too big for one turn, or it depends on an open decision, so it still has to be split. Left out, the step is saved as undecided and no person sees it as theirs to do.'
     ),
   done_check: z.string().optional().describe("Yes/no check that shows it worked."),
-  ...personStep,
+  ...personStepFields,
 };
 
 const newNode = z.object({
   title: z.string().trim().min(3).max(300).describe("What exactly this node tries to achieve."),
-  ...stepDoer,
+  ...stepDoerFields,
   next_action: z
     .string()
     .optional()
@@ -365,7 +365,7 @@ export function createMcpServer(store: Store, identity: McpIdentity = {}): McpSe
         id: z.string().uuid(),
         type: z.enum(["agent", "human"]),
         done_check: z.string().optional(),
-        ...personStep,
+        ...personStepFields,
         duration,
         requirements,
         links,
@@ -392,7 +392,7 @@ export function createMcpServer(store: Store, identity: McpIdentity = {}): McpSe
           .literal("split")
           .optional()
           .describe(
-            "Record that this step is too big for one turn and still has to be split. For a step a person or an agent does, use mark_leaf."
+            "Record that this step still has to be split: too big for one turn, or it depends on an open decision. For a step a person or an agent does, use mark_leaf."
           ),
         duration,
         requirements,
@@ -438,7 +438,7 @@ export function createMcpServer(store: Store, identity: McpIdentity = {}): McpSe
         evidence: z.string().optional().describe("A link, quote or description of proof."),
         verification_level: z.number().int().min(1).max(4).optional(),
         follow_up_step: z
-          .object(stepDoer)
+          .object(stepDoerFields)
           .optional()
           .describe(
             'With "done" on a step that has a follow_up: who does the follow-up this creates, now that the outcome is known. Its title is the step\'s follow_up.'
@@ -499,7 +499,7 @@ export function createMcpServer(store: Store, identity: McpIdentity = {}): McpSe
       title: "My own tasks",
       description:
         "The signed-in person's own list, the same as their My tasks page. `steps` holds every open task they own with nothing open below it, public or private, plus every open task they claimed; at most 200, oldest first (`steps_note` says when it may be cut off). " +
-        "Each names its goal, who does it (`done_by`), whether it is blocked and by what they may see, and how long it has been idle. `undecided_note` appears when steps do not say who does them: propose an answer for each, and record it once the person agrees. In `done_by`, `to_split` is a step too big for one turn and `undecided` one that says nothing; an undecided one whose children are all closed needs a check whether it is done. " +
+        "Each names its goal, who does it (`done_by`), whether it is blocked and by what they may see, and how long it has been idle. `undecided_note` appears when steps do not say who does them: propose an answer for each, and record it once the person agrees. In `done_by`, `to_split` is a step that still has to be split (or marked as a leaf if it now fits one turn) and `undecided` one that says nothing; an undecided one whose children are all closed needs a check whether it is done. " +
         "`private_goals` (closed ones included) and `claimed` hold those tasks in full. Goals without an owner, such as those made before sign-in existed, show only the steps the person claimed.",
       annotations: { readOnlyHint: true },
     },

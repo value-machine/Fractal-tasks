@@ -7,17 +7,17 @@
 - **Brief:** `BRIEF.md`
 - **Size:** M — one additive migration plus three feature areas
 - **Acceptance test:** `supabase/functions/_shared/pointAt/stepDoer.test.ts`
-- **Plan review:** Done 2027-01-01 (`plan-review.md`)
+- **Plan review:** Done 2027-01-01, see Amendments
 - **Scope / constraints:** no deploy, no live writes.
 
 ## Phase overview
 
-| Phase | Goal                                                                       | Gate                          | Status                                   |
-| ----- | -------------------------------------------------------------------------- | ----------------------------- | ---------------------------------------- |
-| 1     | `done_by` on new steps, roots and follow-ups; replies name what is missing | store tests, lint, type-check | Done                                     |
-| 2     | Store "still to split"                                                     | migration tests in PGlite     | Done                                     |
-| 3     | `my_tasks`, page wording, prompts                                          | unit tests                    | Done                                     |
-| 4     | Process document, READMEs, real MCP call                                   | full tooling gate             | Process document and first MCP call done |
+| Phase | Goal                                                                       | Gate                          | Status |
+| ----- | -------------------------------------------------------------------------- | ----------------------------- | ------ |
+| 1     | `done_by` on new steps, roots and follow-ups; replies name what is missing | store tests, lint, type-check | Done   |
+| 2     | Store "still to split"                                                     | migration tests in PGlite     | Done   |
+| 3     | `my_tasks`, page wording, prompts                                          | unit tests                    | Done   |
+| 4     | Process document, READMEs, real MCP call                                   | full tooling gate             | Done   |
 
 ## Conflict & compliance
 
@@ -85,6 +85,7 @@
 
 ## Notes during development
 
+- Foundation, for the orchestrator's backlog: the PGlite setup block (`beforeAll`, `afterAll`, `beforeEach`) is in four test files; move it into one helper.
 - A real MCP client in Deno with PGlite passed for the old shape, the three answers, an incomplete child, a follow-up and `my_tasks`. Not run: the deployed function with its own database driver.
 - Advisory: `UNMARK_LEAF` leaves `leaf_follow_up` behind, so a split former leaf would create a stray follow-up. Fixed here, one word on an edited path.
 - Advisory, not done: a maximum on the number of children per split.

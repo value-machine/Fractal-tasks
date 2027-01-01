@@ -38,7 +38,7 @@ export interface GoalNode {
   leaf_how: string | null;
   /** Human leaf: what follows once it is done; created as a task when it is reported done. */
   leaf_follow_up: string | null;
-  /** Too big for one turn. Missing while the deployed function does not know it yet. */
+  /** Still to split, as an agent said. Missing while the deployed function does not know it yet. */
   needs_split?: boolean;
   split_hypothesis: string | null;
   split_prediction: string | null;

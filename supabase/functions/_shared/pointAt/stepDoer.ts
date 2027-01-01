@@ -53,6 +53,27 @@ export function checkStepDoers(steps: (StepDoerInput & { title: string })[]): vo
   );
 }
 
+/** Turn a step into a leaf; the caller checked its fields. It is then no longer to split. */
+export async function writeLeaf(
+  db: Db,
+  nodeId: string,
+  leaf: Omit<StepDoerInput, "done_by"> & { type: LeafType }
+): Promise<void> {
+  await db.query(
+    `update nodes set leaf_type = $2, done_check = $3, leaf_who = $4, leaf_what = $5, leaf_how = $6,
+       leaf_follow_up = $7, unclear_reason = null, needs_split = false where id = $1`,
+    [
+      nodeId,
+      leaf.type,
+      leaf.done_check,
+      leaf.who ?? null,
+      leaf.what ?? null,
+      leaf.how ?? null,
+      leaf.type === "human" ? leaf.follow_up?.trim() || null : null,
+    ]
+  );
+}
+
 /** Record who does a step; `checkStepDoers` must have passed. */
 export async function saveStepDoer(db: Db, nodeId: string, step: StepDoerInput): Promise<void> {
   if (!step.done_by) return;
@@ -60,19 +81,7 @@ export async function saveStepDoer(db: Db, nodeId: string, step: StepDoerInput):
     await db.query(`update nodes set needs_split = true where id = $1`, [nodeId]);
     return;
   }
-  await db.query(
-    `update nodes set leaf_type = $2, done_check = $3, leaf_who = $4, leaf_what = $5, leaf_how = $6,
-       leaf_follow_up = $7 where id = $1`,
-    [
-      nodeId,
-      LEAF_TYPE[step.done_by],
-      step.done_check,
-      step.who ?? null,
-      step.what ?? null,
-      step.how ?? null,
-      step.follow_up?.trim() || null,
-    ]
-  );
+  await writeLeaf(db, nodeId, { ...step, type: LEAF_TYPE[step.done_by] });
 }
 
 const HOW_TO_DECIDE =
@@ -81,7 +90,7 @@ const HOW_TO_DECIDE =
 /** Asks the agent to settle the steps already on a person's list that say nothing. */
 export const undecidedNote = (count: number, atLeast: boolean): string =>
   `${atLeast ? "At least " : ""}${count} of these steps do not say who does them (done_by "undecided", not blocked, no children), so the person does not see them as theirs to do. ` +
-  `Propose an answer for each to the person. Once they agree, record it: ${HOW_TO_DECIDE}. Do not record it without their yes.`;
+  `Propose an answer for each to the person and record it only once they agree: ${HOW_TO_DECIDE}.`;
 
 /** New steps that came without an answer, named so the agent can still give one. */
 export interface UndecidedSteps {

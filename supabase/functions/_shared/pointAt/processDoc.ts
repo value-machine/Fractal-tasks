@@ -87,7 +87,7 @@ A node is a **leaf** when the actor who would execute it, either an agent or the
 - **Agent leaf:** the agent can complete it in **one uninterrupted run**, with no human input or handoff in between. This works across tools (chat models, long-running coding agents) and can be checked afterwards: did the agent have to stop and ask?
 - **Human leaf:** the agent has done all the thinking but lacks the capability to act, for example because the step needs an email account, a sign-in, or a real-world presence. The agent hands the human a precise instruction. The human acts and reports back into the system.
 
-**Every new step says who does it.** Whoever creates a step (a split, a new root, a follow-up) records one of three answers at once: a person does it, an agent does it, or it still has to be split. The third answer is a real one: a step that is too big for one turn, or that waits for an open decision (4.4), belongs to nobody yet. A step without any answer is a gap, because the person cannot see that it is theirs. An agent that meets one proposes an answer, and the person whose list it is on confirms it.
+**Every new step says who does it.** Whoever creates a step (a split, a new root, a follow-up) records one of three answers at once: a person does it, an agent does it, or it still has to be split. The third answer is a real one: a step that is too big for one turn, or that waits for an open decision (4.4), belongs to nobody yet. A step without any answer is a gap, because the person cannot see that it is theirs. An agent going through a person's own list proposes an answer for each, and the person confirms it. Elsewhere, whoever focuses the step answers it, as with any leaf or split.
 
 Agents do the complex knowledge work (analysis, drafting, structuring). Human leaves are concrete actions such as "send this message to this person".
 
@@ -140,7 +140,7 @@ Consequences:
 - Only the branches people actually work on are ever split. A goal like world peace does not explode into billions of unused nodes.
 - Depth can be unlimited without the structure growing out of control.
 
-The first question at every node is: **"Can I just do this?"** If yes, it is a leaf. This prevents a sandwich from being split into forty subtasks.
+The first question at every node is: **"Can I just do this?"** If yes, it is a leaf. This prevents a sandwich from being split into forty subtasks. Whoever splits says for each child who does it, or that it still has to be split (3.1).
 
 ### 4.2 The lens is part of the focus
 

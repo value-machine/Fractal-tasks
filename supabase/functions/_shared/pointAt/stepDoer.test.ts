@@ -9,8 +9,8 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import type { Db } from "./db.ts";
 import { myTaskList } from "./myTaskList.ts";
-import { createMigratedPglite } from "./pgliteDb.ts";
-import { Store, type NewNodeInput } from "./store.ts";
+import { addAuthUsers, createMigratedPglite } from "./pgliteDb.ts";
+import { ProcessError, Store, type NewNodeInput } from "./store.ts";
 
 let db: Db;
 let reset: () => Promise<void>;
@@ -124,6 +124,27 @@ describe("who does a follow-up", () => {
     expect(reply.undecided).toBeUndefined();
   });
 
+  it("should record a person, or still to split with its done check, when the report says so", async () => {
+    const first = await callWithFollowUp();
+    const person = await store.report(
+      first.id,
+      { outcome: "done", follow_up_step: personStep },
+      AGENT
+    );
+    expect(person.follow_up).toMatchObject({ leaf_type: "human", leaf_who: personStep.who });
+    const second = await callWithFollowUp();
+    const split = await store.report(
+      second.id,
+      { outcome: "done", follow_up_step: { done_by: "split", done_check: "Is the date settled?" } },
+      AGENT
+    );
+    expect(split.follow_up).toMatchObject({
+      needs_split: true,
+      leaf_type: null,
+      done_check: "Is the date settled?",
+    });
+  });
+
   it("should name the follow-up in the reply when the report does not say who does it", async () => {
     const call = await callWithFollowUp();
     const reply = await store.report(call.id, { outcome: "done" }, AGENT);
@@ -184,7 +205,7 @@ describe("a report that fails", () => {
 
 describe("a person's list", () => {
   it("should tell the four answers apart and name the gap when an agent reads my_tasks", async () => {
-    await db.query("insert into auth.users (id) values ($1) on conflict do nothing", [ALICE]);
+    await addAuthUsers(db, ALICE);
     const list = await Store.as(db, ALICE, async (s) => {
       const root = await s.createRoot({ title: "Hold a street party" }, "Alice");
       const { children } = await s.split(
@@ -265,12 +286,28 @@ describe("still to split", () => {
     await expect(store.update(leaf.id, { done_by: "split" }, AGENT)).rejects.toThrow(/done/);
   });
 
+  it("should change nothing when a link is refused inside a request", async () => {
+    const links = [{ url: "mailto:hall@example.org", title: "Mail the hall" }];
+    const id = await toSplit();
+    const call = await store.createRoot({ title: "Call the caretaker", ...personStep }, AGENT);
+    await Store.as(db, null, async (s) => {
+      await expect(
+        s.markLeaf(id, { type: "agent", done_check: "Done?", links }, AGENT)
+      ).rejects.toThrow(ProcessError);
+      await expect(s.update(call.id, { leaf_type: null, links }, AGENT)).rejects.toThrow(
+        ProcessError
+      );
+    });
+    expect(await answer(id)).toEqual({ needs_split: true, leaf_type: null });
+    expect(await answer(call.id)).toEqual({ needs_split: false, leaf_type: "human" });
+  });
+
   it("should tell a donor that it is still to split when work is listed", async () => {
     const id = await toSplit();
     const rows = await store.view("donor");
     expect(rows.find((row) => row.id === id)).toMatchObject({
       kind: "split",
-      why: "Too big for one turn: still to split",
+      why: "Still to split, or confirm as a leaf if it now fits one turn",
     });
   });
 
@@ -286,7 +323,7 @@ describe("still to split", () => {
 
   it("should keep answers and private goals hidden when the migration runs again", async () => {
     const id = await toSplit();
-    await db.query("insert into auth.users (id) values ($1) on conflict do nothing", [ALICE]);
+    await addAuthUsers(db, ALICE);
     const secret = await Store.as(db, ALICE, (s) =>
       s.createRoot({ title: "A private goal", visibility: "private" }, "Alice")
     );

@@ -5,7 +5,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import type { Db } from "./db.ts";
-import { createMigratedPglite } from "./pgliteDb.ts";
+import { addAuthUsers, createMigratedPglite } from "./pgliteDb.ts";
 import { Store } from "./store.ts";
 
 let db: Db;
@@ -25,11 +25,7 @@ beforeAll(async () => {
 afterAll(async () => db.close());
 beforeEach(async () => {
   await reset();
-  await db.query("insert into auth.users (id) values ($1), ($2), ($3) on conflict do nothing", [
-    SENDER,
-    OTHER,
-    MAINTAINER,
-  ]);
+  await addAuthUsers(db, SENDER, OTHER, MAINTAINER);
   await db.query(
     "insert into contributors (user_id, display_name, is_maintainer) values ($1, 'Max', true)",
     [MAINTAINER]

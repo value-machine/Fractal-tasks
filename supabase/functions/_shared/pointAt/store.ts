@@ -34,6 +34,7 @@ import {
   saveStepDoer,
   type StepDoerInput,
   undecidedReply,
+  writeLeaf,
   type UndecidedSteps,
 } from "./stepDoer.ts";
 import {
@@ -76,7 +77,7 @@ export interface Node {
   leaf_how: string | null;
   /** Human leaf: what follows once it is done (e.g. handling a reply); created on "done". */
   leaf_follow_up: string | null;
-  /** Looked at and too big for one turn. Without it and without a leaf_type: nobody said. */
+  /** Still to split, as an agent said. Without it and without a leaf_type: nobody said. */
   needs_split: boolean;
   split_hypothesis: string | null;
   split_prediction: string | null;
@@ -249,7 +250,11 @@ const DONOR_CASES: [string, DonorKind, string][] = [
     "review",
     "Split awaiting adversarial review",
   ],
-  ["n.needs_split and n.leaf_type is null", "split", "Too big for one turn: still to split"],
+  [
+    "n.needs_split and n.leaf_type is null",
+    "split",
+    "Still to split, or confirm as a leaf if it now fits one turn",
+  ],
 ];
 const donorCase = (pick: (c: [string, DonorKind, string]) => string, fallback: string) =>
   `case ${DONOR_CASES.map((c) => `when ${c[0]} then '${pick(c)}'`).join(" ")} else '${fallback}' end`;
@@ -979,7 +984,7 @@ export class Store {
   ) {
     const node = await this.getNode(id);
     if (node.child_count > 0) throw new ProcessError("A node with children is not a leaf.");
-    if (CLOSED.includes(node.status)) throw new ProcessError(`Node is ${node.status}.`);
+    assertOpen(node);
     const doneCheck = input.done_check ?? node.done_check;
     const missing = missingLeafFields(input.type, { ...input, done_check: doneCheck });
     if (missing.includes("done_check")) {
@@ -988,22 +993,12 @@ export class Store {
     if (missing.length) {
       throw new ProcessError("A human leaf needs who, what and how (PROCESS.md 3.3).");
     }
-    await this.db.query(
-      `update nodes set leaf_type = $2, done_check = $3, leaf_who = $4, leaf_what = $5, leaf_how = $6,
-         leaf_follow_up = $7, unclear_reason = null, needs_split = false where id = $1`,
-      [
-        id,
-        input.type,
-        doneCheck,
-        input.who ?? null,
-        input.what ?? null,
-        input.how ?? null,
-        input.type === "human" ? input.follow_up?.trim() || null : null,
-      ]
-    );
-    await saveNodeDetails(this.db, { nodeId: id, input, actor });
-    await logEvent(this.db, id, actor, "note", `Marked as ${input.type} leaf`);
-    return this.getNode(id);
+    return this.db.transaction(async (tx) => {
+      await writeLeaf(tx, id, { ...input, done_check: doneCheck });
+      await saveNodeDetails(tx, { nodeId: id, input, actor });
+      await logEvent(tx, id, actor, "note", `Marked as ${input.type} leaf`);
+      return new Store(tx, this.viewer).getNode(id);
+    });
   }
 
   async update(
@@ -1025,7 +1020,7 @@ export class Store {
     };
     const unmark = patch.leaf_type === null;
     if (patch.done_by === "split") {
-      if (CLOSED.includes(node.status)) throw new ProcessError(`Node is ${node.status}.`);
+      assertOpen(node);
       if (node.child_count > 0) throw new ProcessError("This node already has children.");
       if (node.leaf_type && !unmark) {
         throw new ProcessError(
@@ -1038,25 +1033,27 @@ export class Store {
       patch.title !== undefined ||
       patch.done_check !== undefined ||
       patch.next_action !== undefined;
-    await this.db.query(
-      `update nodes set title = $2, done_check = $3, next_action = $4, labels = $5
+    return this.db.transaction(async (tx) => {
+      await tx.query(
+        `update nodes set title = $2, done_check = $3, next_action = $4, labels = $5
          ${refines ? ", unclear_reason = null" : ""}
          ${unmark ? UNMARK_LEAF : ""}
        where id = $1`,
-      [id, next.title, next.done_check, next.next_action, next.labels]
-    );
-    if (patch.done_by === "split") await saveStepDoer(this.db, id, { done_by: "split" });
-    // A claimer was going to do the leaf, not split it (PROCESS.md 0.5), so unmarking ends the claim.
-    if (unmark) await endClaim(this.db, id, "unmarked");
-    await saveNodeDetails(this.db, { nodeId: id, input: patch, actor });
-    await logEvent(this.db, id, actor, "note", `Updated: ${Object.keys(patch).join(", ")}`);
-    return this.getNode(id);
+        [id, next.title, next.done_check, next.next_action, next.labels]
+      );
+      if (patch.done_by === "split") await saveStepDoer(tx, id, { done_by: "split" });
+      // A claimer was going to do the leaf, not split it (PROCESS.md 0.5), so unmarking ends the claim.
+      if (unmark) await endClaim(tx, id, "unmarked");
+      await saveNodeDetails(tx, { nodeId: id, input: patch, actor });
+      await logEvent(tx, id, actor, "note", `Updated: ${Object.keys(patch).join(", ")}`);
+      return new Store(tx, this.viewer).getNode(id);
+    });
   }
 
   /** Claim a task (PROCESS.md 8). `userId` ties the claim to the signed-in contributor. */
   async claim(id: string, actor: string, userId?: string | null) {
     const node = await this.getNode(id);
-    if (CLOSED.includes(node.status)) throw new ProcessError(`Node is ${node.status}.`);
+    assertOpen(node);
     return this.db.transaction(async (tx) => {
       await openClaim(tx, { nodeId: id, actor, userId });
       await tx.query(
@@ -1162,10 +1159,10 @@ export class Store {
     actor: string
   ): Promise<NodeSummary> {
     const [row] = await this.db.query<{ id: string }>(
-      `insert into nodes (parent_id, title, labels, created_by, owner_user_id, visibility)
-       select n.parent_id, $2, n.labels, $3, n.owner_user_id, n.visibility from nodes n
+      `insert into nodes (parent_id, title, done_check, labels, created_by, owner_user_id, visibility)
+       select n.parent_id, $2, $4, n.labels, $3, n.owner_user_id, n.visibility from nodes n
        where n.id = $1 returning id`,
-      [leaf.id, leaf.leaf_follow_up, actor]
+      [leaf.id, leaf.leaf_follow_up, actor, doer.done_check ?? null]
     );
     await this.db.query(
       `update node_relations set to_id = $2
@@ -1281,6 +1278,10 @@ export class Store {
     await logEvent(this.db, input.fromId, actor, "link", `Removed ${input.type}: ${to.title}`);
     return this.relations(input.fromId);
   }
+}
+
+function assertOpen(node: NodeSummary): void {
+  if (CLOSED.includes(node.status)) throw new ProcessError(`Node is ${node.status}.`);
 }
 
 /** Refuse an answer for a follow-up that is incomplete or that this report will not create. */

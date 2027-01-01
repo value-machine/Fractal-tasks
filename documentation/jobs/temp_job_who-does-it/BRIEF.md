@@ -12,7 +12,7 @@ Evidence / Workaround: owner's own data, 2027-01-01 (orchestrator): 3 of 18 open
 Rung 2, the thing. Kind: problem; the outcome is set by the orchestrator.
 
 - What exists: `nodes.leaf_type` (`agent`, `human` or null), set only by `Store.markLeaf`; `Store.split`, `createRoot` and `createFollowUp` leave it null. A database check requires who, what, how and done check on a human leaf.
-- Today's route: `split_node` → children with `leaf_type` null → `myTaskList` says `undecided`; `myStepGroups.stepKind` puts them under `agent`.
+- Route at v0.44.0: `split_node` → children with `leaf_type` null → `myTaskList` says `undecided`; `myStepGroups.stepKind` puts them under `agent`.
 - Null means two things: nobody said, and still to be split. Nothing stores the difference.
 - Not looked at: how each agent platform caches tool lists.
 
@@ -29,7 +29,7 @@ app — after the deploy: ask the agent to split a goal; the human steps show at
 - `split_node` children and `create_root` take `done_by`: `person` | `agent` | `split`, with the fields a leaf needs.
 - `report` "done" on a leaf with a follow-up takes the same answer for the follow-up.
 - "Still to split" is kept apart from "nobody said" (storage: D2).
-- Replies and `my_tasks` name the steps without an answer and tell the agent to propose one for the person to confirm.
+- Replies and `my_tasks` name the steps without an answer. For steps already on a person's list the agent proposes and the person confirms; for a step it creates, the agent answers itself (D8).
 - Process document, tool texts, hand-off prompts; the folded row says which of the two it is.
 
 ## Out of scope
@@ -61,5 +61,5 @@ Cut into laps: none
 
 ## Decisions
 
-DECISIONS.md D1–D7.
+DECISIONS.md D1–D8.
 Claim check: 9 confirmed · 0 refuted · 0 unverifiable
