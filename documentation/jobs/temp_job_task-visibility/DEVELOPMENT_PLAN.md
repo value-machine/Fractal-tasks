@@ -147,7 +147,7 @@ REVOKE ALL ON public.visible_node_events, public.visible_node_splits, public.vis
 - Performance: one more correlated count per listed task, on `nodes_parent_idx`, like the two already there.
 - Deploy order: PR preview (the site treats a missing `unseen_open_child_count` as 0) → the orchestrator deploys the function → owner test on the preview → merge. Until the merge the live site shows such a goal as 1 of 1 without the count.
 - Protected files: none.
-- Risks: `who-does-it` changes the same split code.
+- Risks: `who-does-it` changes the same split code. Its draft (2027-01-01, not built): an optional `done_by` per child on `newNode` and `NewNodeInput`, one extra call per child after the insert in `Store.split`, and perhaps a column `nodes.needs_split`, listed in `visible_nodes`. No slice here changes that view. `visibility` sits on the `split_node` call, beside their per-child field. If splitting clears `needs_split` on the parent, adding a private step under a public task must leave it alone: the parent row stays unchanged.
 
 ## Review contract
 
