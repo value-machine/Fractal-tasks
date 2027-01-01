@@ -1,8 +1,18 @@
 [
   {
-    "title": "Clear a person's cached tasks when their session ends",
-    "description": "Found by reading the code on 2026-12-27, not reproduced: when a session ends without the app's own sign-out (expired, or signed out elsewhere), that person's private task rows may stay in the open tab's query cache. Clear the per-person cache on every change of signed-in user, and test it with an expired session.",
-    "status": "to-do"
+    "title": "Every step says who does it",
+    "description": "split_node, create_root and report record whether a person or an agent does a new step, or that it must be split further, so My tasks opens on what the person can do. In progress since 2027-01-01 (lap who-does-it).",
+    "status": "in-progress"
+  },
+  {
+    "title": "Private or public for every task",
+    "description": "From app feedback, approved by the owner (2027-01-01): any task can be private or public, also under a public parent. Others see a nameless \"Private step\" where a private task has public steps below it. Builds after \"Every step says who does it\" (lap task-visibility).",
+    "status": "in-progress"
+  },
+  {
+    "title": "How to build a good MCP: research, reusable system and skill",
+    "description": "Owner request (2027-01-01): multi-agent online research with judged sources, a reusable MCP foundation designed from it, a skill that teaches coding agents to build a good MCP, then a refactor of the point-at server in slices. The refactor waits for the two tasks above (lap mcp-system).",
+    "status": "in-progress"
   },
   {
     "title": "Executors log real-world steps on the website",
@@ -47,6 +57,11 @@
   {
     "title": "Foundation: common — one shared empty-state box",
     "description": "The same dashed empty-state box is written out in four goal-tree pages. Extract it at the next change to one of them (code-style rule F2).",
+    "status": "to-do"
+  },
+  {
+    "title": "Find out why the neighbourhood depth test failed once",
+    "description": "supabase/functions/_shared/pointAt/store.test.ts, \"neighbourhood window ... depth 2\", failed once locally on 2027-01-01 (A2 came before A1) and passed in the next two full runs. Probably rows with the same created_at and no second sort key; if so the page's order can change too.",
     "status": "to-do"
   }
 ]
