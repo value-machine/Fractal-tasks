@@ -1,0 +1,255 @@
+# Acceptance test, slice 1
+
+Goes to `supabase/functions/_shared/pointAt/privateSteps.test.ts` in the first build step. It is kept here because the pre-commit hook refuses a failing test. Run on 2027-01-01 against the unchanged store: 12 of 12 fail, as intended.
+
+```ts
+/**
+ * A private step under a public goal (documentation/jobs/temp_job_task-visibility): its maker
+ * works on it as usual; everyone else learns only that an open private step exists.
+ */
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+
+import type { Db } from "./db.ts";
+import { createMigratedPglite } from "./pgliteDb.ts";
+import { Store, type Node } from "./store.ts";
+
+const OWNER_ID = "00000000-0000-4000-8000-00000000a11c";
+const MAKER_ID = "00000000-0000-4000-8000-0000000000b0";
+/** In every text the private step carries, so one search finds any leak. */
+const SECRET = "zebrafish";
+const MAKER = `Maker ${SECRET}`;
+
+let db: Db;
+let reset: () => Promise<void>;
+
+beforeAll(async () => {
+  ({ db, reset } = await createMigratedPglite());
+}, 60_000);
+afterAll(async () => db.close());
+beforeEach(async () => {
+  await reset();
+  await db.query("insert into auth.users (id) values ($1), ($2) on conflict do nothing", [
+    OWNER_ID,
+    MAKER_ID,
+  ]);
+});
+
+const as = <T>(viewer: string | null, fn: (s: Store) => Promise<T>) => Store.as(db, viewer, fn);
+const parentRow = (id: string) => db.query("select * from nodes where id = $1", [id]);
+
+/** A public goal with one public step, and a private step added by someone else. */
+async function goalWithPrivateStep() {
+  const { goal, open } = await as(OWNER_ID, async (s) => {
+    const root = await s.createRoot(
+      { title: "Plant a shared garden", labels: ["garden"] },
+      "Owner"
+    );
+    const { children } = await s.split(
+      root.id,
+      { hypothesis: "A plot is enough", children: [{ title: "Find a plot" }] },
+      "Owner"
+    );
+    return { goal: root, open: children[0] };
+  });
+  const before = await parentRow(goal.id);
+  const split = await as(MAKER_ID, (s) =>
+    s.split(
+      goal.id,
+      {
+        visibility: "private",
+        hypothesis: `${SECRET} hypothesis`,
+        prediction: `${SECRET} prediction`,
+        assumptions: `${SECRET} assumptions`,
+        children: [{ title: `Ask the ${SECRET} neighbour`, labels: ["garden"], duration: "1h" }],
+      },
+      MAKER
+    )
+  );
+  const step = split.children.find((c: Node) => c.title.includes(SECRET)) as Node;
+  // Work on the step, so its leaf fields, claim, log and relations exist when others read.
+  await as(MAKER_ID, async (s) => {
+    await s.markLeaf(step.id, { type: "agent", done_check: `${SECRET} asked?` }, MAKER);
+    await s.claim(step.id, MAKER, MAKER_ID);
+    await s.report(step.id, { outcome: "progress", note: `${SECRET} note` }, MAKER);
+    await s.relate({ fromId: step.id, toId: open.id, type: "related_to" }, MAKER);
+  });
+  return { goal, open, step, before };
+}
+
+describe("private steps under a public goal", () => {
+  it("should belong to the person who adds it when the goal is someone else's", async () => {
+    const { goal, step } = await goalWithPrivateStep();
+    expect(step.visibility).toBe("private");
+    await as(MAKER_ID, async (s) => {
+      expect((await s.getNode(step.id)).title).toContain(SECRET);
+      expect((await s.mySteps()).map((m) => [m.id, m.goal_id])).toContainEqual([step.id, goal.id]);
+    });
+    await as(OWNER_ID, async (s) => {
+      await expect(s.getNode(step.id)).rejects.toThrow(`No node with id ${step.id}`);
+    });
+  });
+
+  it("should refuse a private step when nobody is signed in", async () => {
+    const goal = await as(OWNER_ID, (s) => s.createRoot({ title: "Plant a garden" }, "Owner"));
+    await expect(
+      as(null, (s) =>
+        s.split(
+          goal.id,
+          { visibility: "private", hypothesis: "Mine", children: [{ title: "My own step" }] },
+          "anonymous agent"
+        )
+      )
+    ).rejects.toThrow(/Sign in/);
+  });
+
+  it("should leave the public goal's own record unchanged when a private step is added", async () => {
+    const { goal, before } = await goalWithPrivateStep();
+    expect(await parentRow(goal.id)).toEqual(before);
+  });
+
+  for (const [who, viewer] of [
+    ["an anonymous visitor", null],
+    ["another signed-in person", OWNER_ID],
+  ] as const) {
+    it(`should reveal only the count when ${who} reads around it`, async () => {
+      const { goal, open, step } = await goalWithPrivateStep();
+      const reads: Record<string, (s: Store) => Promise<unknown>> = {
+        roots: (s) => s.rootsWithChildren(),
+        focus: (s) => s.focus(goal.id),
+        sibling: (s) => s.focus(open.id),
+        neighbourhood: (s) => s.neighbourhood(goal.id, 3),
+        graph: (s) => s.graph(goal.id),
+        search: (s) => s.search(SECRET),
+        donor: (s) => s.view("donor", { limit: 100 }),
+        executor: (s) => s.view("executor", { limit: 100 }),
+        reviewStats: (s) => s.reviewStats(),
+        overlap: (s) => s.createRoot({ title: `Ask a ${SECRET}`, labels: ["garden"] }, "Reader"),
+      };
+      for (const [path, read] of Object.entries(reads)) {
+        const seen = JSON.stringify(await as(viewer, read)).replaceAll(`Ask a ${SECRET}`, "");
+        expect(seen, path).not.toContain(SECRET);
+        expect(seen, path).not.toContain(step.id);
+        expect(seen, path).not.toContain(MAKER_ID);
+      }
+      const { node, estimate } = await as(viewer, (s) => s.focus(goal.id));
+      expect(node).toMatchObject({
+        child_count: 1,
+        done_child_count: 0,
+        unseen_open_child_count: 1,
+      });
+      expect(estimate?.open_leaves ?? 0).toBe(0);
+      const stats = await as(viewer, (s) => s.reviewStats());
+      expect(stats.work_started_before_review).toBe(0);
+    });
+  }
+
+  it("should refuse every write when the caller cannot see the step", async () => {
+    const { open, step } = await goalWithPrivateStep();
+    const other = "Other";
+    const writes: Record<string, (s: Store) => Promise<unknown>> = {
+      claim: (s) => s.claim(step.id, other, OWNER_ID),
+      release: (s) => s.release(step.id, other),
+      update: (s) => s.update(step.id, { title: "Changed" }, other),
+      report: (s) => s.report(step.id, { outcome: "done" }, other),
+      overtake: (s) => s.overtake(step.id, "Not needed", other),
+      review: (s) => s.review(step.id, { verdict: "accept", reasoning: "Looks fine" }, other),
+      relate: (s) => s.relate({ fromId: open.id, toId: step.id, type: "related_to" }, other),
+      unrelate: (s) => s.unrelate({ fromId: step.id, toId: open.id, type: "related_to" }, other),
+      split: (s) => s.split(step.id, { hypothesis: "Two", children: [{ title: "One" }] }, other),
+      visibility: (s) => s.setVisibility(step.id, "public", other),
+    };
+    const state = async () => [
+      await parentRow(step.id),
+      await db.query("select * from node_events where node_id = $1 order by id", [step.id]),
+      await db.query("select * from node_assignments where node_id = $1", [step.id]),
+    ];
+    const before = await state();
+    for (const [name, write] of Object.entries(writes)) {
+      await expect(as(OWNER_ID, write), name).rejects.toThrow(/No node/);
+    }
+    expect(await state()).toEqual(before);
+  });
+
+  it("should keep a step private when its owner sets the public goal to public again", async () => {
+    const goal = await as(OWNER_ID, (s) => s.createRoot({ title: "Plant a garden" }, "Owner"));
+    await as(OWNER_ID, (s) =>
+      s.split(
+        goal.id,
+        { visibility: "private", hypothesis: "Mine", children: [{ title: `My ${SECRET} step` }] },
+        "Owner"
+      )
+    );
+    await as(OWNER_ID, (s) => s.setVisibility(goal.id, "public", "Owner"));
+    await expect(as(OWNER_ID, (s) => s.setVisibility(goal.id, "private", "Owner"))).rejects.toThrow(
+      /private step/
+    );
+    expect(JSON.stringify(await as(null, (s) => s.focus(goal.id)))).not.toContain(SECRET);
+  });
+
+  it("should refuse to close the goal, naming only the count, when a private step is open", async () => {
+    const { goal, open, step } = await goalWithPrivateStep();
+    await as(OWNER_ID, async (s) => {
+      const closed = await s.report(open.id, { outcome: "done" }, "Owner");
+      expect(closed.parent_check).toBeUndefined();
+      const refusal = await s.report(goal.id, { outcome: "done" }, "Owner").catch((e: Error) => e);
+      expect(String(refusal)).toMatch(/1 private step/);
+      expect(String(refusal)).not.toContain(SECRET);
+    });
+    await as(MAKER_ID, (s) => s.report(step.id, { outcome: "done" }, MAKER));
+    await as(OWNER_ID, async (s) => {
+      expect((await s.getNode(goal.id)).unseen_open_child_count).toBe(0);
+      await s.report(goal.id, { outcome: "done" }, "Owner");
+      expect((await s.getNode(goal.id)).status).toBe("done");
+    });
+  });
+});
+
+describe("relations between a private and a public task", () => {
+  async function related(type: "blocked_by" | "overtakes", from: "public" | "private") {
+    return as(MAKER_ID, async (s) => {
+      const open = await s.createRoot({ title: "Water the plants" }, "Maker");
+      const hidden = await s.createRoot(
+        { title: `The ${SECRET} plan`, visibility: "private" },
+        "Maker"
+      );
+      const [a, b] = from === "public" ? [open, hidden] : [hidden, open];
+      await s.relate({ fromId: a.id, toId: b.id, type }, "Maker");
+      return { open, hidden };
+    });
+  }
+
+  it("should not name a private blocker when someone else is refused a split or reads the log", async () => {
+    const { open } = await related("blocked_by", "public");
+    const refusal = await as(OWNER_ID, (s) =>
+      s.split(open.id, { hypothesis: "Two steps", children: [{ title: "Fill the can" }] }, "Other")
+    ).catch((e: Error) => e);
+    expect(String(refusal)).toMatch(/blocked by a private task/);
+    expect(JSON.stringify(await as(null, (s) => s.focus(open.id)))).not.toContain(SECRET);
+  });
+
+  it("should not name the private task when it overtakes a public one", async () => {
+    const { open, hidden } = await related("overtakes", "private");
+    await as(MAKER_ID, (s) => s.report(hidden.id, { outcome: "done" }, MAKER));
+    const seen = await as(null, (s) => s.focus(open.id));
+    expect(seen.node.status).toBe("overtaken");
+    expect(JSON.stringify(seen)).not.toContain(SECRET);
+  });
+
+  it("should leave a private task alone when someone else finishes the task that overtakes it", async () => {
+    const { open, hidden } = await related("overtakes", "public");
+    const result = await as(OWNER_ID, (s) => s.report(open.id, { outcome: "done" }, "Other"));
+    expect(JSON.stringify(result)).not.toContain(SECRET);
+    expect(JSON.stringify(result)).not.toContain(hidden.id);
+    expect((await as(MAKER_ID, (s) => s.getNode(hidden.id))).status).toBe("proposed");
+  });
+
+  it("should refuse to remove a relation when the caller cannot see the task it starts from", async () => {
+    const { open, hidden } = await related("overtakes", "private");
+    await expect(
+      as(OWNER_ID, (s) =>
+        s.unrelate({ fromId: hidden.id, toId: open.id, type: "overtakes" }, "Other")
+      )
+    ).rejects.toThrow(/No node/);
+  });
+});
+```
