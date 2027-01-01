@@ -17,10 +17,6 @@ vi.mock("@/shared/services/supabaseService", () => ({
   isSupabaseConfigured: vi.fn(() => true),
 }));
 
-vi.mock("@/shared/utils/queryClient", () => ({
-  queryClient: { clear: vi.fn() },
-}));
-
 describe("authService", () => {
   beforeEach(() => {
     vi.clearAllMocks();

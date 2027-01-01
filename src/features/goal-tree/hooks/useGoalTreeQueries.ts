@@ -34,7 +34,7 @@ export const useGoalRoots = () =>
 /**
  * One task. Until its own answer is in, it shows what a loaded list or parent already says about
  * it (`isPlaceholderData`), so a click never waits for the network to see the title and action.
- * `userId` keeps another person's own list, left in the cache by an ended session, out of it.
+ * `userId` limits it to this person's own list; `QueryProvider` already keeps one cache per person.
  */
 export const useGoalNode = (id: string, userId: string | null) => {
   const queryClient = useQueryClient();

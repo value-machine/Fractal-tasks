@@ -143,15 +143,18 @@ onError: (_err, _vars, context) => {
 
 ## Auth Boundary
 
-On logout: `queryClient.clear()` in `authService.logout`, before `signOut()`. Prevents user A's data from being visible after user B logs in.
+`QueryProvider` (`src/shared/context/QueryProvider.tsx`) keeps one `QueryClient` per signed-in person. Any change of person, also to nobody (sign-out, expired session, sign-out or account switch in another tab), starts a new client, remounts everything under it and clears the old client, which cancels its queries. Public rows go too, because the same answers mix public and private ones. Features need no code for this.
+
+- `queryClient.clear()` or `resetQueries()` is not enough: mounted views keep drawing cleared rows, and a `keepPreviousData` placeholder that is showing survives a reset.
+- The first known person on a page load keeps the cache, so nothing is fetched twice. A token refresh changes nothing.
+- Get the client with `useQueryClient()`; there is no app-wide singleton.
 
 ## User-Specific Data (RLS + Cache)
 
-Supabase uses Row Level Security (RLS). Always include `userId` in the query key for user-specific data. Otherwise the cache may incorrectly treat User A's data as valid for User B.
+Reads carry the signed-in person's session, so the same query can answer differently per person. One cache per person (§ Auth Boundary) keeps those answers apart; a `userId` in the key is not what protects them.
 
-- **Rule:** `userId` must be part of the query key for any RLS-protected data.
-- **Example:** `sharedQueryKeys.user.profile(userId)` – already correct.
-- **Cache clear on logout** (Auth Boundary) handles switching users; correct keys prevent cache collisions.
+- Put `userId` in the key when the data belongs to one person and the query waits for a sign-in, as `sharedQueryKeys.user.profile(userId)` does.
+- Leave it out for shared reads that may include private rows, such as the goal tree.
 
 ## Stale/gc Times
 
@@ -196,13 +199,13 @@ render(<ProfileMenu />, {
 
 ### Service tests
 
-Mock `queryClient` in service tests when the service uses it (e.g. invalidation on logout).
+Services do not touch the query cache; hooks and `QueryProvider` do.
 
 ### Not covered by automated tests
 
 Unit tests cover hooks and services. The following require **manual verification**:
 
-- Login/logout flow and cache clear on logout
+- Login/logout flow against the real auth server (the change of person itself: `tests/integration/sessionChange.test.tsx`)
 - Cached data when navigating back
 
 ## Lazy loading + Suspense
@@ -333,6 +336,6 @@ This repo uses **TanStack Query** for server state (`@tanstack/react-query`). Th
 ### Related implementation in this repo
 
 - Mutation pattern: § Example mutation above (not shipped; mutations get their own category name in the owning feature). Prefer `setQueryData` from the mutation result over invalidation for the same key.
-- `src/shared/utils/queryClient.ts` — shared `QueryClient` defaults (`createQueryClient`, app singleton).
+- `src/shared/utils/queryClient.ts` — shared `QueryClient` defaults (`createQueryClient`).
 - `src/shared/utils/queryKeys.ts` — shared key helpers; per-feature keys follow the factory pattern above (e.g. `features/<feature>/api/keys.ts` when a feature adds queries).
 - `src/features/auth/services/userProfileService.ts` — example of a **canonical return**: `updateUserProfile` uses `.select(...)` so the caller can patch cache without an extra round-trip.
