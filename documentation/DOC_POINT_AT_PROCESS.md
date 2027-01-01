@@ -1,6 +1,6 @@
 # The Process
 
-Version: 0.10 (draft)
+Version: 0.11 (draft)
 This is a living document. It is refined through critique passes, and every change is recorded in the change log at the bottom.
 
 This document describes the single recursive unit used at every scale, from "make a sandwich this morning" to "achieve world peace".
@@ -84,6 +84,8 @@ A node is a **leaf** when the actor who would execute it, either an agent or the
 - **Agent leaf:** the agent can complete it in **one uninterrupted run**, with no human input or handoff in between. This works across tools (chat models, long-running coding agents) and can be checked afterwards: did the agent have to stop and ask?
 - **Human leaf:** the agent has done all the thinking but lacks the capability to act, for example because the step needs an email account, a sign-in, or a real-world presence. The agent hands the human a precise instruction. The human acts and reports back into the system.
 
+**Every new step says who does it.** Whoever creates a step (a split, a new root, a follow-up) records one of three answers at once: a person does it, an agent does it, or it still has to be split. The third answer is a real one: a step that is too big for one turn, or that waits for an open decision (4.4), belongs to nobody yet. A step without any answer is a gap, because the person cannot see that it is theirs. An agent that meets one proposes an answer, and the person whose list it is on confirms it.
+
 Agents do the complex knowledge work (analysis, drafting, structuring). Human leaves are concrete actions such as "send this message to this person".
 
 ### 3.5 Duration and requirements
@@ -105,7 +107,7 @@ Every human leaf must fill these fields:
 | How | The channel, and the deadline if there is one |
 | Done-signal | The yes/no check that shows it was done. It must be in the executor's own control: "the message was sent", not "they replied" |
 
-**Waiting is not part of the turn.** A leaf ends when the human has acted. If the outcome depends on someone else (a reply, a decision, a delivery), that is a new node. The agent that writes the leaf names it as the leaf's **follow-up** ("handle the council's reply: yes, no or no answer"); when the leaf is reported done, the follow-up is created beside it at once, and tasks that were blocked by the leaf now wait for the follow-up. The waiting is a visible task, not a gap.
+**Waiting is not part of the turn.** A leaf ends when the human has acted. If the outcome depends on someone else (a reply, a decision, a delivery), that is a new node. The agent that writes the leaf names it as the leaf's **follow-up** ("handle the council's reply: yes, no or no answer"); when the leaf is reported done, the follow-up is created beside it at once, and tasks that were blocked by the leaf now wait for the follow-up. The report says who does the follow-up, because by then the outcome is known. The waiting is a visible task, not a gap.
 
 **Nothing runs on a timer.** Every work list shows how long each task has been idle and how many open tasks wait on it, and tasks that hold others up come first. Stalled work becomes visible when anyone comes back, not through reminders.
 
@@ -199,6 +201,9 @@ What this project adds: no depth cap, decomposition on focus, lenses, human leav
 ---
 
 ## Change log
+
+### 0.11: every step says who does it (2027-01-01)
+- New steps, roots and follow-ups record whether a person or an agent does them, or that they still have to be split (3.1, 3.3). Prompted by a person's own list where most steps said nothing, so plain human actions stayed out of sight.
 
 ### 0.10: everything in the loop (2026-11-24)
 - Follow-ups (3.3): a human leaf that waits on someone else names its follow-up; reporting it done creates that task and moves dependents onto it.

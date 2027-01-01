@@ -50,6 +50,7 @@ describe("agentHandoffPrompt", () => {
       expect(prompt).toContain(`Add this as a new ${visibility} task in Point At: "Book the hall"`);
       expect(prompt).toContain(`create_root, with visibility "${visibility}"`);
       expect(prompt).toContain("say whether it is private or public");
+      expect(prompt).toContain("done_by");
       expect(prompt).toContain("Point At connector");
     }
   );
@@ -70,5 +71,6 @@ describe("agentHandoffPrompt", () => {
     expect(myTasksHandoffPrompt()).toContain("my_tasks");
     expect(myTasksHandoffPrompt()).toContain("outdated");
     expect(myTasksHandoffPrompt()).toContain("the ones I agree with");
+    expect(myTasksHandoffPrompt()).toContain("do not say who does them");
   });
 });

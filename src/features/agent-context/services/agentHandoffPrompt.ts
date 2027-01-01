@@ -59,6 +59,7 @@ export const newTaskHandoffPrompt = ({ title, visibility }: Omit<AgentHandoffTas
     [
       "Search first. If the same task is already there, tell me instead of adding it again.",
       `Otherwise add it with create_root, with visibility "${visibility}" and my words as the title. Always pass the visibility: without it the task may become public.`,
+      "Say with done_by who does it: me, an agent, or still to split. If it is for me, work out who, what and how from my words and ask me what is missing.",
       "Do not split it or start on it yet.",
       "Tell me it was added, give me its link, and say whether it is private or public.",
     ]
@@ -72,6 +73,7 @@ export const myTasksHandoffPrompt = (): string =>
       "Read my list with my_tasks.",
       "Tell me which tasks look outdated, already done or double, each with a short reason.",
       "Mark the ones I agree with as overtaken.",
+      "For steps that do not say who does them, propose me, an agent, or splitting it further, and record what I agree with.",
       "Then suggest what to work on first.",
     ]
   );
