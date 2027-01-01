@@ -57,7 +57,7 @@ An ordinary person's agent then sees 21 tools instead of 23.
 
 | #   | Slice                                                                                                                          | Size | Waits for                |
 | --- | ------------------------------------------------------------------------------------------------------------------------------ | ---- | ------------------------ |
-| 1   | The MCP creation skill, tested with and without                                                                                | M    | the go                   |
+| 1   | The MCP creation skill, `meta-build-mcp`, tested with and without: [`SKILL_TEST.md`](SKILL_TEST.md)                            | M    | the go                   |
 | 2   | Quick fixes: search that falls back to some of the words, and no more "read the process first"                                 | S    | the two running laps     |
 | 3   | The foundation on SDK v2 with its checks and the evaluation runner; no live change                                             | M    | the go on the dependency |
 | 4   | Point At's tools move onto it; both protocol generations served                                                                | M    | 2, 3                     |
