@@ -32,6 +32,7 @@ Decisions: [`DOC_DECISION_LOG.md`](../../../../documentation/DOC_DECISION_LOG.md
 | `meta-learn-lessons` | built | `learn` |
 | `meta-grade-rule` | built | `rule-quality` |
 | `meta-compress-output` | built | `caveman` |
+| `meta-build-mcp` | built | — (new, mcp-system) |
 
 ## Retired without a skill
 
