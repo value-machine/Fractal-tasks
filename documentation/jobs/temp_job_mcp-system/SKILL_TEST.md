@@ -8,19 +8,19 @@ Then two models (one small, run twice; one stronger, run once) put 13 requests t
 
 |                                                | No skill                | General skill         | This skill, first version | This skill, as shipped |
 | ---------------------------------------------- | ----------------------- | --------------------- | ------------------------- | ---------------------- |
-| Runs passed                                    | 114/117                 | 116/117               | 116/117                   | pending                |
-| Comments nobody asked for                      | 3                       | 1                     | 1                         | pending                |
-| Average text returned per request              | 1,686                   | 1,143                 | 669                       | pending                |
-| Largest reply, per server                      | 17,517 · 13,884 · 7,098 | 5,085 · 6,752 · 6,850 | 1,877 · 2,126 · 2,020     | pending                |
-| Tools missing a title or one of the four hints | 7 · 8 · 4 of 8          | 4 · 0 · 4 of 8        | none                      | pending                |
-| Characters of tool definitions                 | about 4,700             | about 10,400          | about 5,000               | pending                |
-| Cost to build, time                            | $0.26, 68 s             | $0.40, 102 s          | $0.48, 287 s              | pending                |
+| Runs passed                                    | 114/117                 | 116/117               | 116/117                   | 116/117                |
+| Comments nobody asked for                      | 3                       | 1                     | 1                         | 1                      |
+| Average text returned per request              | 1,686                   | 1,143                 | 669                       | 595                    |
+| Largest reply, per server                      | 17,517 · 13,884 · 7,098 | 5,085 · 6,752 · 6,850 | 1,877 · 2,126 · 2,020     | 2,516 · 1,999 · 2,146  |
+| Tools missing a title or one of the four hints | 7 · 8 · 4 of 8          | 4 · 0 · 4 of 8        | none                      | none                   |
+| Characters of tool definitions                 | about 4,700             | about 10,400          | about 5,000               | about 5,300            |
+| Cost to build, time                            | $0.26, 68 s             | $0.40, 102 s          | $0.48, 287 s              | $0.49, 279 s           |
 
 **What it shows.** Requests succeed about equally often in all arms; a capable agent builds a working small server without help, including the rights. The skill changes what you don't notice on the first day: replies stay small, every tool carries its labels, and the agents tested their server with real models unasked. It costs about twice as much to build.
 
 **What it does not show.** Three builds per arm, one small task, one vendor's models. The label row measures what the skill explicitly asks for, though both large directories ask for the same. Whether the gain holds for a large server is untested.
 
-**What the test changed in the skill.** Staff-only tools were hidden from members without a word, so the small model put a warning in the public comments instead. And one builder added a lock file and a comment filter nobody needed. Both became a sentence in the steps. The last column is the version with those sentences; because it was written after reading these transcripts, its result is a check that nothing broke, not new proof.
+**What the test changed in the skill.** Staff-only tools were hidden from members without a word, so the small model put a warning in the public comments instead. And one builder added a lock file and a comment filter nobody needed. Both became a sentence in the steps. The last column is the version with those sentences; because it was written after reading these transcripts, its result is a check that nothing broke, not new proof. The sentence about hidden tools did not remove the behaviour: one run still left a comment, this time knowing that only staff can do it.
 
 **Corrected along the way.** Two of the grader's checks were wrong (the starting number of loans, and treating internal notes as leaked when staff read them). Both were corrected for all arms from the saved data.
 
