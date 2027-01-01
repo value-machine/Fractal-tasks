@@ -1,13 +1,51 @@
 [
   {
-    "title": "Private or public for every task",
-    "description": "From app feedback, approved by the owner (2027-01-01): any task can be private or public, also under a public parent. Others see a nameless \"Private step\" where a private task has public steps below it. Builds after \"Every step says who does it\" (lap task-visibility).",
-    "status": "in-progress"
+    "title": "Private steps under a public goal",
+    "description": "Outcome: any task can be private or public on its own · Done when: in a tree with a private step under a public goal and a public step under that, every viewer sees the whole tree, and others see only \"Private step\" and counts of what is hidden. This slice: the leaks of private titles through relations and logs are closed, and a signed-in person can add private steps under a public goal. Builds after \"Every step says who does it\" (lap task-visibility).",
+    "status": "in-progress",
+    "outcome": "task-visibility"
   },
   {
-    "title": "How to build a good MCP: research, reusable system and skill",
-    "description": "Owner request (2027-01-01): multi-agent online research with judged sources, a reusable MCP foundation designed from it, a skill that teaches coding agents to build a good MCP, then a refactor of the point-at server in slices. The refactor waits for the two tasks above (lap mcp-system).",
-    "status": "in-progress"
+    "title": "Public steps under a private one",
+    "description": "Outcome: any task can be private or public on its own · Done when: in a tree with a private step under a public goal and a public step under that, every viewer sees the whole tree, and others see only \"Private step\" and counts of what is hidden. This slice: split_node takes public steps under a private task, and others see a nameless \"Private step\" in the tree, the zoom view, the graph and the path.",
+    "status": "to-do",
+    "outcome": "task-visibility"
+  },
+  {
+    "title": "Switch any task between private and public",
+    "description": "Outcome: any task can be private or public on its own · Done when: in a tree with a private step under a public goal and a public step under that, every viewer sees the whole tree, and others see only \"Private step\" and counts of what is hidden. This slice: set_visibility works on every task, goals can be adopted across visibilities, and the log from a task's private time stays with its owner.",
+    "status": "to-do",
+    "outcome": "task-visibility"
+  },
+  {
+    "title": "MCP: search that finds ordinary phrases",
+    "description": "Outcome: Point At's MCP server runs on a small reusable foundation that other projects can copy · Done when: on the same test requests success is no lower than before, nothing else changes, and replies are at least 70% smaller. This slice: search falls back to some of the words, and, if the owner agrees, agents no longer read the whole process document before every small change. After the running laps.",
+    "status": "to-do",
+    "outcome": "mcp-system"
+  },
+  {
+    "title": "MCP: the reusable foundation with checks and a test set",
+    "description": "Outcome: Point At's MCP server runs on a small reusable foundation that other projects can copy · Done when: on the same test requests success is no lower than before, nothing else changes, and replies are at least 70% smaller. Waits for the owner's decision on the design. This slice: risk labels, short replies, helpful errors, login and automatic checks on version 2 of the official package; nothing live changes.",
+    "status": "to-do",
+    "outcome": "mcp-system"
+  },
+  {
+    "title": "MCP: our tools move onto the foundation",
+    "description": "Outcome: Point At's MCP server runs on a small reusable foundation that other projects can copy · Done when: on the same test requests success is no lower than before, nothing else changes, and replies are at least 70% smaller. Waits for the owner's decision on the design. This slice: every tool name keeps working, old and new clients are both served.",
+    "status": "to-do",
+    "outcome": "mcp-system"
+  },
+  {
+    "title": "MCP: rights by account instead of by agent name",
+    "description": "Outcome: Point At's MCP server runs on a small reusable foundation that other projects can copy · Done when: on the same test requests success is no lower than before, nothing else changes, and replies are at least 70% smaller. Waits for the owner's decision on the design. This slice: claims, reports and reviews compare accounts, so nobody approves their own split under another name. Needs a small database change.",
+    "status": "to-do",
+    "outcome": "mcp-system"
+  },
+  {
+    "title": "MCP: accept only logins meant for agents",
+    "description": "Outcome: Point At's MCP server runs on a small reusable foundation that other projects can copy · Done when: on the same test requests success is no lower than before, nothing else changes, and replies are at least 70% smaller. Waits for the owner's decision on the design. This slice: only tokens issued to an agent connection or personal agent tokens, allowed origins, and a limit on calls per person.",
+    "status": "to-do",
+    "outcome": "mcp-system"
   },
   {
     "title": "Executors log real-world steps on the website",
@@ -57,6 +95,11 @@
   {
     "title": "Find out why the neighbourhood depth test failed once",
     "description": "supabase/functions/_shared/pointAt/store.test.ts, \"neighbourhood window ... depth 2\", failed once locally on 2027-01-01 (A2 came before A1) and passed in the next two full runs. Probably rows with the same created_at and no second sort key; if so the page's order can change too.",
+    "status": "to-do"
+  },
+  {
+    "title": "Deleting an account that owns private tasks fails",
+    "description": "A database rule refuses private tasks without an owner, so deleting such an account gives an error. Found while planning task-visibility (2027-01-01).",
     "status": "to-do"
   },
   {
