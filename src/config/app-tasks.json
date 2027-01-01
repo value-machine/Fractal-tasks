@@ -1,10 +1,5 @@
 [
   {
-    "title": "Every step says who does it",
-    "description": "split_node, create_root and report record whether a person or an agent does a new step, or that it must be split further, so My tasks opens on what the person can do. In progress since 2027-01-01 (lap who-does-it).",
-    "status": "in-progress"
-  },
-  {
     "title": "Private or public for every task",
     "description": "From app feedback, approved by the owner (2027-01-01): any task can be private or public, also under a public parent. Others see a nameless \"Private step\" where a private task has public steps below it. Builds after \"Every step says who does it\" (lap task-visibility).",
     "status": "in-progress"
@@ -62,6 +57,11 @@
   {
     "title": "Find out why the neighbourhood depth test failed once",
     "description": "supabase/functions/_shared/pointAt/store.test.ts, \"neighbourhood window ... depth 2\", failed once locally on 2027-01-01 (A2 came before A1) and passed in the next two full runs. Probably rows with the same created_at and no second sort key; if so the page's order can change too.",
+    "status": "to-do"
+  },
+  {
+    "title": "Foundation: Point At tests — one database setup helper",
+    "description": "The same database setup block is written out in four Point At test files under supabase/functions/_shared/pointAt. Move it into one helper at the next change to one of them (code-style rule F2).",
     "status": "to-do"
   }
 ]

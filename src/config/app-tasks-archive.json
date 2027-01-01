@@ -1,5 +1,10 @@
 [
   {
+    "title": "Every step says who does it",
+    "description": "split_node, create_root and report take done_by (person, agent or split); a step without an answer is saved and named in the reply, my_tasks asks for the missing ones, and nodes.needs_split remembers that a step is still too big (2027-01-01).",
+    "status": "done"
+  },
+  {
     "title": "Clear a person's cached tasks when their session ends",
     "description": "Reproduced: after an expired session, a sign-out in another tab or an account switch, private rows stayed on the home list. Every signed-in person now has their own query cache (QueryProvider) and any change of person starts an empty one (2027-01-01).",
     "status": "done"
