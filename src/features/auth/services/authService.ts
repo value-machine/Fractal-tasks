@@ -3,7 +3,6 @@ import {
   isSupabaseConfigured,
   type SupabaseAuth,
 } from "@/shared/services/supabaseService";
-import { queryClient } from "@/shared/utils/queryClient";
 import { getAppUrl } from "@/shared/utils/appOrigin";
 import type { OAuthProvider } from "@/features/auth/types/auth.types";
 import { mapAuthError } from "./authErrorMessages";
@@ -39,13 +38,7 @@ const runAuth = async (
 };
 
 export const logout = (): Promise<AuthResult> =>
-  runAuth(
-    (auth) => {
-      queryClient.clear();
-      return auth.signOut();
-    },
-    { requireConfig: false }
-  );
+  runAuth((auth) => auth.signOut(), { requireConfig: false });
 
 /**
  * Every sign-in returns to `<origin>/`, where the PKCE `?code=` is exchanged. The address ends with
