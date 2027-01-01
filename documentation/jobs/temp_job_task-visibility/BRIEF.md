@@ -29,7 +29,7 @@ Rung reached: 4. Kind: decided change (owner feedback 2027-01-01; placeholder ap
 Also reproduced: `unrelate` never checks that the caller can see `from`, so anyone who knows its id can remove a private task's relation and write in its log; a task whose parent is hidden cannot be reported done (`parentCheck` throws) and is missing from its owner's My tasks.
 
 **Precedents:** `DEVELOPMENT_PLAN.md` § Pattern & precedent.
-**Not looked at:** the live database (whether L2 and L3 already left private titles in public logs); the lap `who-does-it`, which changes the same split code.
+**Live database:** no case of L1 to L4 exists there (read-only count by the orchestrator, 2027-01-01).
 
 ## Success check
 
@@ -43,7 +43,7 @@ app: on a public goal, ask your agent to add a private step; open the goal signe
 
 - A private step under a public task, by any signed-in person, owned by that person.
 - Every read and write path around it reveals at most the count; L1 to L4 and the `unrelate` gap are closed.
-- A public task with an open private step cannot be reported done, and shows the count.
+- A public task shows the count of open private steps; only those of its own owner keep it from being reported done (D9).
 - Process doc 2.5 rewritten for this slice, with its generated copy; tool texts.
 
 ## Out of scope
@@ -73,5 +73,5 @@ Cut into laps: outcome `task-visibility`, three slices (`DEVELOPMENT_PLAN.md` §
 
 ## Decisions
 
-`DECISIONS.md` D1 to D14. Recorded-decision conflict: the 2026-11-23 rule (root sets visibility) is replaced by the owner on 2027-01-01.
+`DECISIONS.md` D1 to D15. Recorded-decision conflict: the 2026-11-23 rule (root sets visibility) is replaced by the owner on 2027-01-01.
 Claim check: 14 confirmed · 0 refuted · 0 unverifiable
