@@ -2,9 +2,13 @@
  * Every new step says who does it (documentation/DOC_POINT_AT_PROCESS.md 3.1), against a real
  * Postgres built from our migrations.
  */
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import type { Db } from "./db.ts";
+import { myTaskList } from "./myTaskList.ts";
 import { createMigratedPglite } from "./pgliteDb.ts";
 import { Store, type NewNodeInput } from "./store.ts";
 
@@ -20,6 +24,7 @@ afterAll(async () => db.close());
 beforeEach(async () => reset());
 
 const AGENT = "agent-a";
+const ALICE = "00000000-0000-4000-8000-00000000000a";
 const personStep = {
   done_by: "person" as const,
   done_check: "Was the message sent?",
@@ -178,5 +183,126 @@ describe("a report that fails", () => {
 });
 
 describe("a person's list", () => {
-  it.todo("should tell the four answers apart and name the gap when an agent reads my_tasks");
+  it("should tell the four answers apart and name the gap when an agent reads my_tasks", async () => {
+    await db.query("insert into auth.users (id) values ($1) on conflict do nothing", [ALICE]);
+    const list = await Store.as(db, ALICE, async (s) => {
+      const root = await s.createRoot({ title: "Hold a street party" }, "Alice");
+      const { children } = await s.split(
+        root.id,
+        {
+          hypothesis: "Enough for a party",
+          children: [
+            { title: "Call the caretaker", ...personStep },
+            { title: "List the permits", done_by: "agent", done_check: "Is there a list?" },
+            { title: "Arrange food", done_by: "split" },
+            { title: "Arrange music" },
+            { title: "Send the invitations" },
+          ],
+        },
+        "Alice"
+      );
+      await s.relate({ fromId: children[4].id, toId: children[0].id, type: "blocked_by" }, "Alice");
+      return myTaskList(s);
+    });
+    expect(list.steps.map((step) => step.done_by)).toEqual([
+      "person",
+      "agent",
+      "to_split",
+      "undecided",
+      "undecided",
+    ]);
+    expect(list.undecided_note).toMatch(/^1 of these steps/);
+  });
+});
+
+describe("still to split", () => {
+  const toSplit = async () => {
+    const { children } = await splitInto({ title: "Arrange food", done_by: "split" });
+    expect(children[0]).toMatchObject({ needs_split: true, leaf_type: null });
+    return children[0].id;
+  };
+  const answer = async (id: string) => {
+    const { needs_split, leaf_type } = await store.getNode(id);
+    return { needs_split, leaf_type };
+  };
+
+  it("should no longer be to split when it is marked as a leaf or split", async () => {
+    const leaf = await toSplit();
+    await store.markLeaf(leaf, { type: "agent", done_check: "Is there a plan?" }, AGENT);
+    expect(await answer(leaf)).toEqual({ needs_split: false, leaf_type: "agent" });
+
+    const parent = await toSplit();
+    await store.split(parent, { hypothesis: "h", children: [{ title: "Ask a cook" }] }, AGENT);
+    expect(await answer(parent)).toEqual({ needs_split: false, leaf_type: null });
+  });
+
+  it("should no longer be to split when it adopts a root", async () => {
+    const parent = await toSplit();
+    const root = await store.createRoot({ title: "Find a cook" }, AGENT);
+    await store.adopt(parent, { hypothesis: "h", rootIds: [root.id] }, AGENT);
+    expect((await answer(parent)).needs_split).toBe(false);
+  });
+
+  it("should be to split when a leaf is unmarked", async () => {
+    const call = await store.createRoot({ title: "Call the caretaker", ...personStep }, AGENT);
+    await store.update(call.id, { leaf_type: null }, AGENT);
+    expect(await answer(call.id)).toEqual({ needs_split: true, leaf_type: null });
+  });
+
+  it("should record the answer on an existing step when update_node says it", async () => {
+    const step = await store.createRoot({ title: "Arrange music" }, AGENT);
+    expect((await answer(step.id)).needs_split).toBe(false);
+    await store.update(step.id, { done_by: "split" }, AGENT);
+    expect((await answer(step.id)).needs_split).toBe(true);
+  });
+
+  it("should refuse the answer when the step is a leaf, has children or is closed", async () => {
+    const leaf = await store.createRoot({ title: "Call the caretaker", ...personStep }, AGENT);
+    await expect(store.update(leaf.id, { done_by: "split" }, AGENT)).rejects.toThrow(/leaf/);
+    const { root } = await splitInto({ title: "Arrange music" });
+    await expect(store.update(root.id, { done_by: "split" }, AGENT)).rejects.toThrow(/children/);
+    await store.report(leaf.id, { outcome: "done" }, AGENT);
+    await expect(store.update(leaf.id, { done_by: "split" }, AGENT)).rejects.toThrow(/done/);
+  });
+
+  it("should tell a donor that it is still to split when work is listed", async () => {
+    const id = await toSplit();
+    const rows = await store.view("donor");
+    expect(rows.find((row) => row.id === id)).toMatchObject({
+      kind: "split",
+      why: "Too big for one turn: still to split",
+    });
+  });
+
+  it("should read as a leaf when a function version without the column marks it", async () => {
+    const id = await toSplit();
+    await db.query("update nodes set leaf_type = 'agent', done_check = 'Done?' where id = $1", [
+      id,
+    ]);
+    expect(await answer(id)).toEqual({ needs_split: true, leaf_type: "agent" });
+    const agentRow = (await store.view("donor")).find((row) => row.id === id);
+    expect(agentRow?.kind).toBe("run");
+  });
+
+  it("should keep answers and private goals hidden when the migration runs again", async () => {
+    const id = await toSplit();
+    await db.query("insert into auth.users (id) values ($1) on conflict do nothing", [ALICE]);
+    const secret = await Store.as(db, ALICE, (s) =>
+      s.createRoot({ title: "A private goal", visibility: "private" }, "Alice")
+    );
+    const file = "../../../migrations/20270101120000_point_at_needs_split.sql";
+    const sql = readFileSync(join(import.meta.dirname, file), "utf8");
+    for (const statement of sql
+      .replace(/--.*$/gm, "")
+      .split(";")
+      .filter((part) => part.trim()))
+      await db.query(statement);
+    expect((await answer(id)).needs_split).toBe(true);
+    await expect(store.getNode(secret.id)).rejects.toThrow(/No node/);
+    const [access] = await db.query(
+      `select has_table_privilege('anon', 'visible_nodes', 'select') as anon,
+         has_table_privilege('authenticated', 'visible_nodes', 'select') as authenticated`
+    );
+    expect(access).toEqual({ anon: false, authenticated: false });
+  });
 });

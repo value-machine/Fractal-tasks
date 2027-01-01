@@ -7,8 +7,8 @@ export interface MyStepLine {
   title: string;
   goal: string;
   status: MyStep["status"];
-  /** "undecided": not marked for a person or an agent yet, see child_count for what it needs. */
-  done_by: "person" | "agent" | "undecided";
+  /** "to_split": too big for one turn. "undecided": nobody said, see child_count for what it needs. */
+  done_by: "person" | "agent" | "to_split" | "undecided";
   /** 0: still to split or mark as a step. Above 0 with done_child_count equal: check and close it. */
   child_count: number;
   done_child_count: number;
@@ -20,12 +20,17 @@ export interface MyStepLine {
   idle_days: number;
 }
 
+const doneBy = (step: MyStep): MyStepLine["done_by"] => {
+  if (step.leaf_type) return DONE_BY[step.leaf_type];
+  return step.needs_split && step.child_count === 0 ? "to_split" : "undecided";
+};
+
 const toLine = (step: MyStep): MyStepLine => ({
   id: step.id,
   title: step.title,
   goal: step.goal_title,
   status: step.status,
-  done_by: step.leaf_type ? DONE_BY[step.leaf_type] : "undecided",
+  done_by: doneBy(step),
   child_count: step.child_count,
   done_child_count: step.done_child_count,
   claimed_by: step.claimed_by,

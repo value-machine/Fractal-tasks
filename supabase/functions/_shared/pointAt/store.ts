@@ -76,6 +76,8 @@ export interface Node {
   leaf_how: string | null;
   /** Human leaf: what follows once it is done (e.g. handling a reply); created on "done". */
   leaf_follow_up: string | null;
+  /** Looked at and too big for one turn. Without it and without a leaf_type: nobody said. */
+  needs_split: boolean;
   split_hypothesis: string | null;
   split_prediction: string | null;
   split_assumptions: string | null;
@@ -139,7 +141,7 @@ export interface NodeEvent {
 
 const NODE_COLUMNS = `
   n.id, n.parent_id, n.title, n.done_check, n.next_action, n.status, n.leaf_type,
-  n.leaf_who, n.leaf_what, n.leaf_how, n.leaf_follow_up, n.split_hypothesis, n.split_prediction,
+  n.leaf_who, n.leaf_what, n.leaf_how, n.leaf_follow_up, n.needs_split, n.split_hypothesis, n.split_prediction,
   n.split_assumptions, n.split_at, n.labels, n.visibility, claim.claimed_by, claim.claimed_at,
   n.duration_minutes, ${REQUIREMENTS_COLUMN}, ${HYPERLINKS_COLUMN}, n.verification_level, n.overtaken_note, n.unclear_reason, n.created_by,
   n.created_at, n.updated_at`;
@@ -161,10 +163,11 @@ const SUMMARY_SELECT = summarySelect();
 const CLOSED: Status[] = ["done", "overtaken"];
 
 /**
- * Unmarking turns a leaf back into a node to split. Whoever claimed it was going to do the leaf,
- * not split it, so the claim is released with it.
+ * Unmarking turns a leaf back into a node that still has to be split. Whoever claimed it was going
+ * to do the leaf, not split it, so the claim is released with it.
  */
 const UNMARK_LEAF = `, leaf_type = null, leaf_who = null, leaf_what = null, leaf_how = null, leaf_follow_up = null,
+  needs_split = needs_split or leaf_type is not null,
   status = case when status = 'in_progress' then 'proposed' else status end`;
 
 export interface NewNodeInput extends TaskDetailsInput, StepDoerInput {
@@ -246,6 +249,7 @@ const DONOR_CASES: [string, DonorKind, string][] = [
     "review",
     "Split awaiting adversarial review",
   ],
+  ["n.needs_split and n.leaf_type is null", "split", "Too big for one turn: still to split"],
 ];
 const donorCase = (pick: (c: [string, DonorKind, string]) => string, fallback: string) =>
   `case ${DONOR_CASES.map((c) => `when ${c[0]} then '${pick(c)}'`).join(" ")} else '${fallback}' end`;
@@ -952,7 +956,7 @@ export class Store {
     }
     await this.db.query(
       `update nodes set split_hypothesis = $2, split_prediction = $3, split_assumptions = $4,
-         split_at = now(), status = 'proposed' where id = $1`,
+         split_at = now(), status = 'proposed', needs_split = false where id = $1`,
       [parentId, input.hypothesis, input.prediction ?? null, input.assumptions ?? null]
     );
     return parent;
@@ -986,7 +990,7 @@ export class Store {
     }
     await this.db.query(
       `update nodes set leaf_type = $2, done_check = $3, leaf_who = $4, leaf_what = $5, leaf_how = $6,
-         leaf_follow_up = $7, unclear_reason = null where id = $1`,
+         leaf_follow_up = $7, unclear_reason = null, needs_split = false where id = $1`,
       [
         id,
         input.type,
@@ -1006,6 +1010,8 @@ export class Store {
     id: string,
     patch: Partial<Pick<Node, "title" | "done_check" | "next_action" | "labels">> & {
       leaf_type?: null;
+      /** Record that the step still has to be split; markLeaf records the other answers. */
+      done_by?: "split";
       links?: Hyperlink[];
     } & TaskDetailsInput,
     actor: string
@@ -1018,6 +1024,15 @@ export class Store {
       labels: patch.labels ?? node.labels,
     };
     const unmark = patch.leaf_type === null;
+    if (patch.done_by === "split") {
+      if (CLOSED.includes(node.status)) throw new ProcessError(`Node is ${node.status}.`);
+      if (node.child_count > 0) throw new ProcessError("This node already has children.");
+      if (node.leaf_type && !unmark) {
+        throw new ProcessError(
+          "Node is marked as a leaf. Pass leaf_type: null as well to unmark it."
+        );
+      }
+    }
     // Editing the node's words is the refinement a bounce-back asks for (PROCESS.md 3.3).
     const refines =
       patch.title !== undefined ||
@@ -1030,6 +1045,7 @@ export class Store {
        where id = $1`,
       [id, next.title, next.done_check, next.next_action, next.labels]
     );
+    if (patch.done_by === "split") await saveStepDoer(this.db, id, { done_by: "split" });
     // A claimer was going to do the leaf, not split it (PROCESS.md 0.5), so unmarking ends the claim.
     if (unmark) await endClaim(this.db, id, "unmarked");
     await saveNodeDetails(this.db, { nodeId: id, input: patch, actor });

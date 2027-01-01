@@ -8,16 +8,16 @@
 - **Size:** M — one additive migration plus three feature areas
 - **Acceptance test:** `supabase/functions/_shared/pointAt/stepDoer.test.ts`
 - **Plan review:** Done 2027-01-01 (`plan-review.md`)
-- **Scope / constraints:** phase 2 waits for the owner's yes on the column (D2). No deploy, no live writes.
+- **Scope / constraints:** no deploy, no live writes.
 
 ## Phase overview
 
-| Phase | Goal                                                                       | Gate                          | Status                                       |
-| ----- | -------------------------------------------------------------------------- | ----------------------------- | -------------------------------------------- |
-| 1     | `done_by` on new steps, roots and follow-ups; replies name what is missing | store tests, lint, type-check | Done                                         |
-| 2     | Store "still to split"                                                     | migration tests in PGlite     | Blocked by D2                                |
-| 3     | `my_tasks`, page wording, prompts                                          | unit tests                    | Note and prompts done; the rest waits for D2 |
-| 4     | Process document, READMEs, real MCP call                                   | full tooling gate             | Process document and first MCP call done     |
+| Phase | Goal                                                                       | Gate                          | Status                                   |
+| ----- | -------------------------------------------------------------------------- | ----------------------------- | ---------------------------------------- |
+| 1     | `done_by` on new steps, roots and follow-ups; replies name what is missing | store tests, lint, type-check | Done                                     |
+| 2     | Store "still to split"                                                     | migration tests in PGlite     | Done                                     |
+| 3     | `my_tasks`, page wording, prompts                                          | unit tests                    | Done                                     |
+| 4     | Process document, READMEs, real MCP call                                   | full tooling gate             | Process document and first MCP call done |
 
 ## Conflict & compliance
 
@@ -58,7 +58,7 @@
 
 ## Phase 2: still to split (after D2)
 
-1. Migration: `needs_split boolean not null default false`; check that it is never true together with a leaf type; recreate `visible_nodes` with the column last; repeat the revoke. Replay-safe.
+1. Migration: `needs_split boolean not null default false`; recreate `visible_nodes` with the column last; repeat the revoke. Replay-safe.
 2. Set by `done_by: "split"`, by unmarking a leaf, and by `update_node` for an existing step. Cleared by `split`, `adopt` and `markLeaf`.
 3. Gate: each transition tested; the database refuses both at once.
 
@@ -85,7 +85,6 @@
 
 ## Notes during development
 
-- The `my_tasks` read-back test is an `it.todo` until phase 2: it needs the stored "still to split".
 - A real MCP client in Deno with PGlite passed for the old shape, the three answers, an incomplete child, a follow-up and `my_tasks`. Not run: the deployed function with its own database driver.
 - Advisory: `UNMARK_LEAF` leaves `leaf_follow_up` behind, so a split former leaf would create a stray follow-up. Fixed here, one word on an edited path.
 - Advisory, not done: a maximum on the number of children per split.

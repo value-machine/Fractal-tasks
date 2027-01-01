@@ -28,7 +28,7 @@ app — after the deploy: ask the agent to split a goal; the human steps show at
 
 - `split_node` children and `create_root` take `done_by`: `person` | `agent` | `split`, with the fields a leaf needs.
 - `report` "done" on a leaf with a follow-up takes the same answer for the follow-up.
-- "Still to split" is kept apart from "nobody said" (storage: D2, open).
+- "Still to split" is kept apart from "nobody said" (storage: D2).
 - Replies and `my_tasks` name the steps without an answer and tell the agent to propose one for the person to confirm.
 - Process document, tool texts, hand-off prompts; the folded row says which of the two it is.
 
@@ -56,10 +56,10 @@ Overrun rule (skill-loop D51): a diff that touches a feature area **not** in thi
 
 ## Size
 
-M with a migration, S without (D2).
+M — one migration, three feature areas.
 Cut into laps: none
 
 ## Decisions
 
-DECISIONS.md D1–D5.
+DECISIONS.md D1–D7.
 Claim check: 9 confirmed · 0 refuted · 0 unverifiable

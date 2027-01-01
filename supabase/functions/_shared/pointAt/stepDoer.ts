@@ -53,9 +53,13 @@ export function checkStepDoers(steps: (StepDoerInput & { title: string })[]): vo
   );
 }
 
-/** Record who does a step that was just created; `checkStepDoers` must have passed. */
+/** Record who does a step; `checkStepDoers` must have passed. */
 export async function saveStepDoer(db: Db, nodeId: string, step: StepDoerInput): Promise<void> {
-  if (!step.done_by || step.done_by === "split") return;
+  if (!step.done_by) return;
+  if (step.done_by === "split") {
+    await db.query(`update nodes set needs_split = true where id = $1`, [nodeId]);
+    return;
+  }
   await db.query(
     `update nodes set leaf_type = $2, done_check = $3, leaf_who = $4, leaf_what = $5, leaf_how = $6,
        leaf_follow_up = $7 where id = $1`,
@@ -72,12 +76,12 @@ export async function saveStepDoer(db: Db, nodeId: string, step: StepDoerInput):
 }
 
 const HOW_TO_DECIDE =
-  'mark_leaf with type "human" when it needs a person\'s access or presence, mark_leaf with type "agent" when an agent can finish it in one run';
+  'mark_leaf with type "human" when it needs a person\'s access or presence, mark_leaf with type "agent" when an agent can finish it in one run, or update_node with done_by "split" when it still has to be split';
 
 /** Asks the agent to settle the steps already on a person's list that say nothing. */
 export const undecidedNote = (count: number, atLeast: boolean): string =>
   `${atLeast ? "At least " : ""}${count} of these steps do not say who does them (done_by "undecided", not blocked, no children), so the person does not see them as theirs to do. ` +
-  `Propose an answer for each to the person. Once they agree, record it: ${HOW_TO_DECIDE}, or split_node when it is too big for one turn. Do not record it without their yes.`;
+  `Propose an answer for each to the person. Once they agree, record it: ${HOW_TO_DECIDE}. Do not record it without their yes.`;
 
 /** New steps that came without an answer, named so the agent can still give one. */
 export interface UndecidedSteps {

@@ -388,6 +388,12 @@ export function createMcpServer(store: Store, identity: McpIdentity = {}): McpSe
         next_action: z.string().nullable().optional(),
         labels: z.array(z.string()).optional(),
         leaf_type: z.null().optional(),
+        done_by: z
+          .literal("split")
+          .optional()
+          .describe(
+            "Record that this step is too big for one turn and still has to be split. For a step a person or an agent does, use mark_leaf."
+          ),
         duration,
         requirements,
         links,
@@ -493,7 +499,7 @@ export function createMcpServer(store: Store, identity: McpIdentity = {}): McpSe
       title: "My own tasks",
       description:
         "The signed-in person's own list, the same as their My tasks page. `steps` holds every open task they own with nothing open below it, public or private, plus every open task they claimed; at most 200, oldest first (`steps_note` says when it may be cut off). " +
-        "Each names its goal, who does it (`done_by`), whether it is blocked and by what they may see, and how long it has been idle. `undecided_note` appears when steps do not say who does them: propose an answer for each, and record it once the person agrees. An undecided step without children still needs a split or mark_leaf; one whose children are all closed needs a check whether it is done. " +
+        "Each names its goal, who does it (`done_by`), whether it is blocked and by what they may see, and how long it has been idle. `undecided_note` appears when steps do not say who does them: propose an answer for each, and record it once the person agrees. In `done_by`, `to_split` is a step too big for one turn and `undecided` one that says nothing; an undecided one whose children are all closed needs a check whether it is done. " +
         "`private_goals` (closed ones included) and `claimed` hold those tasks in full. Goals without an owner, such as those made before sign-in existed, show only the steps the person claimed.",
       annotations: { readOnlyHint: true },
     },
