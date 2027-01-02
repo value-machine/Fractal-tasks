@@ -7,6 +7,21 @@ History of the decisions jobs made: what was chosen, what was rejected, and why.
 - **Who writes it:** `loop-ship` appends the lap's closed rows from its scratch `DECISIONS.md` in the ship commit ([`loop-ship`](../.agents/skills/loop-ship/SKILL.md)). Earlier job logs were deleted in #16; only the ones still cited are restored below from `a920c0d^`.
 - **`Lessons:` lines:** a lesson persisted during a job adds `Lessons: Lesson-scope: <repo|harness> — <file § section>` to that job's section ([`meta-learn-lessons`](../.agents/skills/meta-learn-lessons/references/lesson-procedure.md) § 4). `harness` marks a lesson any fork of the harness could use; adoption guides gather those lines.
 
+## mcp-search — claude/mcp-search
+
+`search_nodes` falls back to tasks with some of the words, best first. First slice of `mcp-system`.
+
+| id | topic | status | choice | source | notes |
+|----|-------|--------|--------|--------|-------|
+| D1 | When partial matches appear | closed | Only when no task has all the words | loop-refine | clear-winner: keeps a good answer short. considered: always add partial matches below the full ones |
+| D2 | What "best first" means | closed | Most different query words first, then Postgres text rank, then last changed | loop-refine | clear-winner: explainable and needs no index. considered: text rank alone, weighting rare words |
+| D3 | The site's own search | closed | Unchanged | loop-refine | clear-winner: the task is the agents' tool, and the page would need its own line saying the match is partial. considered: one behavior for both |
+| D4 | How the agent is told | closed | All words: the same list as before. Otherwise `{ note, tasks }` | loop-refine | clear-winner: connected agents see no change where search worked. considered: always an object, a bare list without a note |
+| D5 | Filler words ("the", "voor") | closed | Left out of the fallback with Postgres's own English and Dutch lists | loop-plan | clear-winner: no list to maintain. considered: a minimum word length, an own list. Accepted cost: a few words that are filler in one language and meaningful in the other ("door") do not count |
+| D6 | Number of partial matches | closed | 10 unless the agent gives a limit | loop-plan | clear-winner: replies must get smaller, and the best come first. considered: 20 as for full matches |
+| D7 | A search that leaves a word out with a minus | closed | Not loosened; the note says so | loop-build | clear-winner: loosening would bring back what the agent left out. considered: loosening the other words and still leaving that one out |
+| D8 | A very long query | closed | At most 40 words count in the fallback | loop-check | clear-winner: cost grows with words times matching tasks. considered: refusing long queries |
+
 ## task-visibility — claude/task-visibility
 
 Private steps under a public task: others see only how many are open. First of three slices.

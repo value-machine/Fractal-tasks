@@ -289,11 +289,12 @@ export function createMcpServer(store: Store, identity: McpIdentity = {}): McpSe
     {
       title: "Search nodes",
       description:
-        "Full-text search across node titles, checks, actions and human instructions. Use it to avoid duplicating existing work.",
+        "Full-text search across node titles, checks, actions and human instructions. Use it to avoid duplicating existing work. " +
+        "Returns the nodes that have all the words. If there are none, returns a note and, under tasks, the nodes that have some of them, those with the most words first (10 unless you give a limit).",
       inputSchema: { query: z.string().min(1), limit: z.number().int().min(1).max(100).optional() },
       annotations: { readOnlyHint: true },
     },
-    ({ query, limit }) => run(() => store.search(query, limit))
+    ({ query, limit }) => run(() => store.searchOrNearest(query, limit))
   );
 
   server.registerTool(
