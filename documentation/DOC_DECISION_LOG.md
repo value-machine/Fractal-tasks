@@ -7,6 +7,17 @@ History of the decisions jobs made: what was chosen, what was rejected, and why.
 - **Who writes it:** `loop-ship` appends the lap's closed rows from its scratch `DECISIONS.md` in the ship commit ([`loop-ship`](../.agents/skills/loop-ship/SKILL.md)). Earlier job logs were deleted in #16; only the ones still cited are restored below from `a920c0d^`.
 - **`Lessons:` lines:** a lesson persisted during a job adds `Lessons: Lesson-scope: <repo|harness> — <file § section>` to that job's section ([`meta-learn-lessons`](../.agents/skills/meta-learn-lessons/references/lesson-procedure.md) § 4). `harness` marks a lesson any fork of the harness could use; adoption guides gather those lines.
 
+## mcp-skill-calls — claude/mcp-skill-calls
+
+The plan and check stages call the skill for MCP servers.
+
+| id | topic | status | choice | source | notes |
+|----|-------|--------|--------|--------|-------|
+| D1 | brief | closed | Building: `loop-plan` and `loop-check` call the MCP server skill, which is renamed `meta-build-mcp` → `spec-build-mcp`. Not: new content in the skill. Size: XS. | loop-refine | Success check: `pnpm validate:skills` passes with `spec-build-mcp` called by both stages, and the old name is left only in job notes and the backlog · Owner test: none, skills only · Edge: harness skills — ride · Research: rung 1, no signal |
+| D2 | The two added lines and the rename | closed | Approved as protected changes | owner (2027-01-02, via orchestrator) | Nothing else protected is changed |
+| D3 | Where each line goes | closed | One condition in § Calls of each stage | loop-plan | clear-winner: both stages already start their specialists there, and `validate:skills` checks it in both directions. Considered: a sentence in § Steps |
+| D4 | What `loop-check` uses | closed | Step 9 of the skill (what clients really receive, and the checklist) | loop-plan | clear-winner: the other steps design or build, which is over by then. Considered: the whole skill |
+
 ## task-visibility — claude/task-visibility
 
 Private steps under a public task: others see only how many are open. First of three slices.
