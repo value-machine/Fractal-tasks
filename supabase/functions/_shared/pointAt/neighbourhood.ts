@@ -1,5 +1,6 @@
 import type { Db } from "./db.ts";
 import type { LeafType, Status } from "./store.ts";
+import { CHILD_COUNTS_JOIN } from "./visibility.ts";
 
 /**
  * The window of the task network around one task, for views that open any tree a piece at a
@@ -29,8 +30,10 @@ export interface NeighbourhoodNode {
   /** Place among its visible siblings, oldest first: a stable slot for layouts. */
   sibling_index: number;
   child_count: number;
-  /** Children that exist but are not in this window. */
+  /** Children the reader can see that are not in this window. */
   hidden_children: number;
+  /** Open children that other people keep private: a number, never what or whose. */
+  unseen_open_child_count: number;
   idle_days: number;
   blocks_open: number;
 }
@@ -61,7 +64,7 @@ export interface Neighbourhood {
 
 const NODE_FIELDS = `
   n.id, n.parent_id, n.title, n.status, n.leaf_type, claim.actor as claimed_by,
-  (select count(*)::int from visible_nodes c where c.parent_id = n.id) as child_count,
+  kids.child_count, kids.unseen_open_child_count,
   floor(extract(epoch from (now() - greatest(n.updated_at,
     coalesce((select max(e.created_at) from node_events e where e.node_id = n.id), n.updated_at))
   )) / 86400)::int as idle_days,
@@ -69,13 +72,18 @@ const NODE_FIELDS = `
     where br.to_id = n.id and br.type = 'blocked_by'
       and bf.status not in ('done','overtaken')) as blocks_open`;
 
-const CLAIM_JOIN = `left join node_assignments claim
-  on claim.node_id = n.id and claim.role = 'claimed' and claim.ended_at is null`;
+const JOINS = `left join node_assignments claim
+  on claim.node_id = n.id and claim.role = 'claimed' and claim.ended_at is null
+  ${CHILD_COUNTS_JOIN}`;
 
 type Row = Omit<NeighbourhoodNode, "depth" | "hidden_children">;
 
 const withDepth = (rows: Row[], depth: number, shown: Map<string, number>): NeighbourhoodNode[] =>
-  rows.map((r) => ({ ...r, depth, hidden_children: Math.max(0, r.child_count - (shown.get(r.id) ?? 0)) }));
+  rows.map((r) => ({
+    ...r,
+    depth,
+    hidden_children: Math.max(0, r.child_count - (shown.get(r.id) ?? 0)),
+  }));
 
 /** The window around `focusId`; `depth` is clamped to 0..NEIGHBOURHOOD_MAX_DEPTH. */
 export async function readNeighbourhood(
@@ -88,7 +96,7 @@ export async function readNeighbourhood(
     `select ${NODE_FIELDS},
        (select count(*)::int from visible_nodes s where s.parent_id is not distinct from n.parent_id
           and (s.created_at, s.id) < (n.created_at, n.id)) as sibling_index
-     from visible_nodes n ${CLAIM_JOIN} where n.id = $1`,
+     from visible_nodes n ${JOINS} where n.id = $1`,
     [focusId]
   );
   if (!focus) return null;
@@ -103,7 +111,7 @@ export async function readNeighbourhood(
            select ${NODE_FIELDS},
              (row_number() over (partition by n.parent_id order by n.created_at, n.id) - 1)::int
                as sibling_index
-           from visible_nodes n ${CLAIM_JOIN} where n.parent_id = any($1::uuid[])
+           from visible_nodes n ${JOINS} where n.parent_id = any($1::uuid[])
          ) w where w.sibling_index < $2
          order by w.parent_id, w.sibling_index`,
         [parentIds, NEIGHBOURHOOD_PER_PARENT]
@@ -113,7 +121,8 @@ export async function readNeighbourhood(
 
   const shown = new Map<string, number>();
   for (const rows of levelRows.slice(1)) {
-    for (const r of rows) if (r.parent_id) shown.set(r.parent_id, (shown.get(r.parent_id) ?? 0) + 1);
+    for (const r of rows)
+      if (r.parent_id) shown.set(r.parent_id, (shown.get(r.parent_id) ?? 0) + 1);
   }
   const nodes = levelRows.flatMap((rows, level) => withDepth(rows, level, shown));
   const path = await readPath(db, focus);
@@ -132,7 +141,7 @@ async function readPath(db: Db, focus: Row): Promise<NeighbourhoodNode[]> {
      select ${NODE_FIELDS}, up.up,
        (select count(*)::int from visible_nodes s where s.parent_id is not distinct from n.parent_id
           and (s.created_at, s.id) < (n.created_at, n.id)) as sibling_index
-     from up join visible_nodes n on n.id = up.id ${CLAIM_JOIN}
+     from up join visible_nodes n on n.id = up.id ${JOINS}
      order by up.up desc`,
     [focus.parent_id]
   );

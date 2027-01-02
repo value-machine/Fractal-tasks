@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { countPrivateSteps } from "@/shared/utils/describePrivateSteps";
 import { formatRelativeTime } from "@/shared/utils/formatRelativeTime";
 import type { GoalEvent, GoalLink, GoalRelation } from "@/features/goal-tree/types/goalTree.types";
 import {
@@ -53,8 +54,7 @@ export const GoalRelationList = ({
       <h2 className={panelTitleClassName}>Related goals</h2>
       {servedPrivately > 0 && (
         <p className="mb-2 text-sm">
-          Also served by {servedPrivately} private {servedPrivately === 1 ? "step" : "steps"} of
-          people working on it personally.
+          Also served by {countPrivateSteps(servedPrivately)} of people working on it personally.
         </p>
       )}
       <ul className="m-0 grid list-none gap-2 p-0 text-sm">

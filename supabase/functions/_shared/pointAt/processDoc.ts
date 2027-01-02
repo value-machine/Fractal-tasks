@@ -3,7 +3,7 @@
 // Run `node scripts/sync-process-doc.mjs` whenever that document changes.
 export const PROCESS_DOC = `# The Process
 
-Version: 0.11 (draft)
+Version: 0.12 (draft)
 This is a living document. It is refined through critique passes, and every change is recorded in the change log at the bottom.
 
 This document describes the single recursive unit used at every scale, from "make a sandwich this morning" to "achieve world peace".
@@ -64,19 +64,25 @@ Besides the split-from tree, any two tasks can be related. A relation has a type
 | replaces | A re-plan: this task takes over from the other | |
 | duplicate of | The same task was created twice | Close the duplicate as overtaken |
 | related to | A loose link | None |
-| overtakes | Once this task is done, the other is no longer needed (building a house on a plot overtakes the plant care there) | When this task is done, the other and its open subtasks close as overtaken automatically, with a note saying why. Not for a task's own ancestors or descendants. |
+| overtakes | Once this task is done, the other is no longer needed (building a house on a plot overtakes the plant care there) | When this task is done, the other and its open subtasks close as overtaken automatically; the relation shows which task did it. Someone else's private tasks are left alone. Not for a task's own ancestors or descendants. |
 
 **Check for overlap.** Whenever a task is created or split, the system lists open tasks that share a label (a place, a topic) or title words with each new task. The agent decides, for each, whether the new task overtakes it, duplicates it, or is unrelated, and records the relation. Spotting the overlap is left to judgement; finding candidates and closing overtaken tasks is automatic.
 
 Relations never change the split-from tree, so they cannot break its stopping and hypothesis rules. Each type can be shown as its own kind of line between tasks.
 
-### 2.5 Private goals
+### 2.5 Private goals and steps
 
 Goals are public by default. A person can keep a goal private, for example a personal one ("battle my own loneliness" rather than "battle loneliness in Utrecht"). A private goal and everything split from it are visible only to its owner and the owner's own agents. They are left out of everyone else's tree, search, work lists, graphs and overlap checks. The same rules apply inside it: splitting, leaves, relations, review by another agent of the owner.
 
 A private step can **also serve** a public goal. The public goal then shows how many private steps serve it, never who or what. Personal effort becomes visible as shared effort without exposing anyone.
 
-Only the owner (the account that created the goal) can change its visibility, and only on the root; the whole tree follows. Goals created before accounts existed have no owner and stay public.
+**Private steps under a public task.** Anyone signed in can add steps to a public task that only they and their agents see, to plan their own part of a shared goal. Such a step belongs to the person who adds it, not to the goal's owner. Everyone else learns one thing: how many private steps are open. The reasoning behind the step is kept with the step; the public task is not changed. Steps below a private step are private too.
+
+**Who can hold a task open.** A task is done only when its open steps are closed. Public steps count, and so do private steps of the task's own owner. Someone else's private step does not, so a stranger cannot keep a goal open; the closed task then still shows the count. A task without an owner is held by no private step.
+
+**No names across the line.** Log lines written by the system never name another task. Relations do, and show only to who can see both ends. Nobody's action changes a private task of someone else, with one exception: when a step gets a follow-up, every task that waited for the step then waits for the follow-up. Some things can still be worked out: when the count changes, that a public task waits for a private one, that a new "blocked by" would close a loop, and, when a report of "done" is refused, that one of the hidden steps is the owner's.
+
+A goal can be switched between private and public as a whole by its owner (the account that created it). It cannot be made private while a private step or someone else's goal is below it. Goals created before accounts existed have no owner and stay public.
 
 ## 3. The leaf
 
@@ -204,6 +210,10 @@ What this project adds: no depth cap, decomposition on focus, lenses, human leav
 ---
 
 ## Change log
+
+### 0.12: private steps under public tasks (2027-01-01)
+- Visibility is no longer set by the root alone (2.5): a public task can have private steps of anyone, and others see only how many are open. Owner's reason: private or public is a property any task can have. A public step under a private one, and switching a single task, come later.
+- Only the owner's private steps keep a task open. System log lines name no other task (2.4, 2.5).
 
 ### 0.11: every step says who does it (2027-01-01)
 - New steps, roots and follow-ups record whether a person or an agent does them, or that they still have to be split (3.1, 3.3). Prompted by a person's own list where most steps said nothing, so plain human actions stayed out of sight.

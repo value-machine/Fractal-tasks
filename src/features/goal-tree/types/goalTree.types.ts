@@ -45,7 +45,7 @@ export interface GoalNode {
   split_assumptions: string | null;
   split_at: string | null;
   labels: string[];
-  /** "private": only the goal's owner and their agents see it. */
+  /** "private": only the task's owner and their agents see it. */
   visibility: "public" | "private";
   claimed_by: string | null;
   claimed_at: string | null;
@@ -66,6 +66,8 @@ export interface GoalNode {
 export interface GoalNodeSummary extends GoalNode {
   child_count: number;
   done_child_count: number;
+  /** Open steps other people keep private: a number, never what or whose. */
+  unseen_open_child_count?: number;
   /** Whole days since anything happened on it (worked out when read; there are no timers). */
   idle_days: number;
   /** Open tasks blocked by this one. */

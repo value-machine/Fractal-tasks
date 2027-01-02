@@ -7,6 +7,24 @@ History of the decisions jobs made: what was chosen, what was rejected, and why.
 - **Who writes it:** `loop-ship` appends the lap's closed rows from its scratch `DECISIONS.md` in the ship commit ([`loop-ship`](../.agents/skills/loop-ship/SKILL.md)). Earlier job logs were deleted in #16; only the ones still cited are restored below from `a920c0d^`.
 - **`Lessons:` lines:** a lesson persisted during a job adds `Lessons: Lesson-scope: <repo|harness> — <file § section>` to that job's section ([`meta-learn-lessons`](../.agents/skills/meta-learn-lessons/references/lesson-procedure.md) § 4). `harness` marks a lesson any fork of the harness could use; adoption guides gather those lines.
 
+## task-visibility — claude/task-visibility
+
+Private steps under a public task: others see only how many are open. First of three slices.
+
+| id | topic | status | choice | source | notes |
+|----|-------|--------|--------|--------|-------|
+| D1 | Root-only rule of 2026-11-23 | closed | Replaced: visibility is a flag on any task; public stays the default for new goals | owner (2027-01-01, via orchestrator) | Mixed trees show a nameless "Private step" where a private task has public steps below it |
+| D2 | Who owns a new step | closed | A public step copies its parent's owner, as now; a private step belongs to the signed-in person who adds it | loop-plan | clear-winner. Considered: always the maker (public steps others add would leave the goal owner's My tasks) |
+| D3 | Visibility of a new step | closed | Same as its parent unless stated | loop-plan | clear-winner: under a private task, forgetting the flag shows less. Considered: always public |
+| D4 | Mixed steps in one split | closed | One visibility per `split_node` call; a second call adds the others | loop-plan | clear-winner: one hypothesis covers one call, and its reader must be allowed to see all of it. Considered: a flag per child |
+| D5 | Where the reasoning of private steps under a public task lives | closed | In the log of each private step; nothing is written on the public parent | loop-plan | clear-winner: a reader that forgets a filter cannot reach it, and no schema change. Considered: a private marker on `node_splits` |
+| D6 | System-written log lines | closed | They never name another task; the tree and the relations, filtered per viewer, do | loop-plan | clear-winner: also holds when a task turns private later. Considered: resolving ids to titles when read |
+| D7 | A relation between a public and a private task | closed | Logged on the private one only | loop-plan | clear-winner. Considered: a nameless line on the public one |
+| D8 | Automatic closing ("overtakes") across visibility | closed | A person's action never changes or returns a task they cannot see | loop-plan | clear-winner. Considered: closing it silently, as now |
+| D9 | A public task with someone's open private step | closed | Only open private steps of the task's own owner keep it from being reported done; someone else's do not, and others then see the count on the closed task. A task without an owner is held by no private step | orchestrator (2027-01-01; the owner was told) | Why: a stranger must not hold a goal open, and judgement stays with the people whose goal it is (vision). Considered: every private step holds it; none does |
+| D10 | Private titles in old public log lines | closed | No cleanup, so slice 1 has no migration | orchestrator (2027-01-01) | Read-only count on the live database: no relation between a private and a public task, no public line or task with a private title. Considered: a one-time cleanup |
+| D15 | Marking a public task as a leaf while it has hidden private steps | closed | Follows D9: only hidden steps of the task's owner refuse it | loop-plan | clear-winner. Considered: any hidden step refuses it, which lets a stranger block it |
+
 ## who-does-it — claude/who-does-it
 
 A new step records who does it, or that it still has to be split.

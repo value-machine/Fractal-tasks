@@ -46,9 +46,19 @@ import {
   type TaskDetailFilters,
   type TaskDetailsInput,
 } from "./taskDetails.ts";
+import {
+  CHILD_COUNTS_JOIN,
+  countPrivateSteps,
+  lockNode,
+  lockTree,
+  openHolders,
+  unseenSql,
+  seenSql,
+  type Visibility,
+} from "./visibility.ts";
 
 export { ProcessError };
-export type { LeafType };
+export type { LeafType, Visibility };
 
 /**
  * Domain operations shared by the MCP server and the web API.
@@ -61,8 +71,6 @@ export type Status = "proposed" | "reviewed" | "in_progress" | "done" | "overtak
 /** What kind of thinking work a donor-view row is. */
 export type DonorKind = "refine" | "run" | "replan" | "review" | "split";
 export type Role = "donor" | "executor";
-/** Who can see a goal tree: everyone, or only its owner and the owner's agents. */
-export type Visibility = "public" | "private";
 
 export interface Node {
   id: string;
@@ -102,8 +110,11 @@ export interface Node {
 }
 
 export interface NodeSummary extends Node {
+  /** Children the reader can see. */
   child_count: number;
   done_child_count: number;
+  /** Open children that other people keep private: a number, never what or whose. */
+  unseen_open_child_count: number;
   /**
    * Whole days since anything happened on this task, worked out when it is read (no timers:
    * stillness shows up the moment someone comes back; owner decision 2026-11-24).
@@ -149,8 +160,7 @@ const NODE_COLUMNS = `
 
 const summarySelect = (extraColumns = "") => `
   select ${NODE_COLUMNS},
-    (select count(*)::int from nodes c where c.parent_id = n.id) as child_count,
-    (select count(*)::int from nodes c where c.parent_id = n.id and c.status in ('done','overtaken')) as done_child_count,
+    kids.child_count, kids.done_child_count, kids.unseen_open_child_count,
     floor(extract(epoch from (now() - greatest(n.updated_at,
       coalesce((select max(e.created_at) from node_events e where e.node_id = n.id), n.updated_at))
     )) / 86400)::int as idle_days,
@@ -158,7 +168,7 @@ const summarySelect = (extraColumns = "") => `
       where br.to_id = n.id and br.type = 'blocked_by'
         and bf.status not in ('done','overtaken')) as blocks_open
     ${extraColumns}
-  from visible_nodes n ${OPEN_CLAIM_JOIN}`;
+  from visible_nodes n ${OPEN_CLAIM_JOIN} ${CHILD_COUNTS_JOIN}`;
 const SUMMARY_SELECT = summarySelect();
 
 const CLOSED: Status[] = ["done", "overtaken"];
@@ -295,7 +305,12 @@ export class Store {
    */
   static as<T>(db: Db, viewer: string | null, fn: (store: Store) => Promise<T>): Promise<T> {
     return db.transaction(async (tx) => {
-      await tx.query(`select set_config('point_at.viewer', $1, true)`, [viewer ?? ""]);
+      // jit off: compiling these short queries took 1.5 s where running them took 30 ms (measured
+      // 2027-01-02 on 12,000 tasks).
+      await tx.query(
+        `select set_config('point_at.viewer', $1, true), set_config('jit', 'off', true)`,
+        [viewer ?? ""]
+      );
       return fn(new Store(tx, viewer));
     });
   }
@@ -303,9 +318,14 @@ export class Store {
   // ---------------------------------------------------------------- reading
 
   async getNode(id: string): Promise<NodeSummary> {
-    const rows = await this.db.query<NodeSummary>(`${SUMMARY_SELECT} where n.id = $1`, [id]);
-    if (!rows[0]) throw new ProcessError(`No node with id ${id}`);
-    return rows[0];
+    const node = await this.findNode(id);
+    if (!node) throw new ProcessError(`No node with id ${id}`);
+    return node;
+  }
+
+  private async findNode(id: string): Promise<NodeSummary | undefined> {
+    const [node] = await this.db.query<NodeSummary>(`${SUMMARY_SELECT} where n.id = $1`, [id]);
+    return node;
   }
 
   async listRoots(): Promise<NodeSummary[]> {
@@ -429,7 +449,7 @@ export class Store {
        ),
        work as (
          select c.parent_id as node_id, min(e.created_at) as first_work_at, count(*)::int as work_events
-         from nodes c join splits s on s.id = c.parent_id
+         from visible_nodes c join splits s on s.id = c.parent_id
          join node_events e on e.node_id = c.id
          where e.type in ('claimed', 'report', 'split') and e.created_at > s.split_at
          group by c.parent_id
@@ -502,7 +522,8 @@ export class Store {
 
   /**
    * Make a goal and everything under it public or private. Only for roots, and only by the
-   * account that owns the goal (owner decision 2026-11-23: public by default).
+   * account that owns the goal (public by default). A goal with a private step or someone else's
+   * goal below it is not made private: switching it back would publish the step.
    */
   async setVisibility(id: string, visibility: Visibility, actor: string): Promise<NodeSummary> {
     const node = await this.getNode(id);
@@ -518,14 +539,23 @@ export class Store {
         "Only the goal's owner can change who sees it. Goals created before sign-in existed have no owner and stay public."
       );
     }
+    if (node.visibility === visibility) return node;
+    const ids = await lockTree(this.db, id);
+    if (visibility === "private") {
+      const [{ mixed }] = await this.db.query<{ mixed: boolean }>(
+        `select exists (select 1 from nodes n where n.id = any($1::uuid[])
+           and (n.visibility = 'private' or n.owner_user_id is distinct from $2)) as mixed`,
+        [ids, this.viewer]
+      );
+      if (mixed) {
+        throw new ProcessError(
+          "This goal cannot be made private as a whole: below it is a private step, or a goal that someone else owns. Nothing was changed."
+        );
+      }
+    }
     await this.db.query(
-      `with recursive below as (
-         select id from nodes where id = $1
-         union all
-         select c.id from nodes c join below b on c.parent_id = b.id
-       )
-       update nodes set visibility = $2 where id in (select id from below)`,
-      [id, visibility]
+      `update nodes set visibility = $2 where id = any($1::uuid[]) and owner_user_id = $3`,
+      [ids, visibility, this.viewer]
     );
     await logEvent(this.db, id, actor, "note", `Made ${visibility}`);
     return this.getNode(id);
@@ -535,8 +565,7 @@ export class Store {
   async privateSupport(id: string): Promise<number> {
     const [row] = await this.db.query<{ n: number }>(
       `select count(*)::int as n from node_relations r join nodes f on f.id = r.from_id
-       where r.to_id = $1 and r.type = 'also_serves' and f.visibility = 'private'
-         and not exists (select 1 from visible_nodes v where v.id = f.id)`,
+       where r.to_id = $1 and r.type = 'also_serves' and ${unseenSql("f")}`,
       [id]
     );
     return row?.n ?? 0;
@@ -567,8 +596,9 @@ export class Store {
 
   /**
    * What the signed-in person can act on, across all their goals: the open tasks they claimed,
-   * and in the goals they own every open task with nothing open below it (a goal that is not
-   * split yet is its own first step). Ordering and grouping are left to the reader.
+   * and in the goals they own every open task with nothing open below it that they can see (a
+   * goal that is not split yet is its own first step). The goal named is the topmost task above
+   * the step that they can see. Ordering and grouping are left to the reader.
    */
   async mySteps(): Promise<MyStep[]> {
     if (!this.viewer) throw new ProcessError("Sign in to see your own tasks.");
@@ -584,18 +614,19 @@ export class Store {
          where n.status not in ('done','overtaken') and (
            ${claimedByMe}
            or (n.owner_user_id = $1 and not exists (
-             select 1 from nodes c where c.parent_id = n.id and c.status not in ('done','overtaken')))
+             select 1 from visible_nodes c where c.parent_id = n.id and c.status not in ('done','overtaken')))
          )
          order by n.created_at, n.id limit $2
        ),
        up as (
-         select id as step_id, id, parent_id, title, visibility from mine
+         select id as step_id, id, parent_id, title, visibility, 0 as up_steps from mine
          union all
-         select up.step_id, p.id, p.parent_id, p.title, p.visibility
+         select up.step_id, p.id, p.parent_id, p.title, p.visibility, up.up_steps + 1
          from visible_nodes p join up on p.id = up.parent_id
-       )
-       select mine.*, up.id as goal_id, up.title as goal_title, up.visibility as goal_visibility
-       from mine join up on up.step_id = mine.id and up.parent_id is null
+       ),
+       top as (select distinct on (step_id) * from up order by step_id, up_steps desc)
+       select mine.*, top.id as goal_id, top.title as goal_title, top.visibility as goal_visibility
+       from mine join top on top.step_id = mine.id
        order by mine.created_at, mine.id`,
       [this.viewer, MY_STEPS_LIMIT]
     );
@@ -684,20 +715,22 @@ export class Store {
       this.events(id),
       this.relations(id),
     ]);
-    const [siblings, split, splits, claims, estimate, served_privately] = await Promise.all([
-      node.parent_id
-        ? this.db.query<Pick<Node, "id" | "title" | "status" | "leaf_type">>(
-            `select id, title, status, leaf_type from visible_nodes
+    const [siblings, split, splits, claims, estimate, served_privately, blocker] =
+      await Promise.all([
+        node.parent_id
+          ? this.db.query<Pick<Node, "id" | "title" | "status" | "leaf_type">>(
+              `select id, title, status, leaf_type from visible_nodes
              where parent_id = $1 and id <> $2 order by created_at`,
-            [node.parent_id, id]
-          )
-        : Promise.resolve([]),
-      this.splitReview(id, node.split_at),
-      this.splits(id),
-      assignmentHistory(this.db, id),
-      node.child_count ? estimateBelow(this.db, id) : Promise.resolve(null),
-      this.privateSupport(id),
-    ]);
+              [node.parent_id, id]
+            )
+          : Promise.resolve([]),
+        this.splitReview(id, node.split_at),
+        this.splits(id),
+        assignmentHistory(this.db, id),
+        node.child_count ? estimateBelow(this.db, id) : Promise.resolve(null),
+        this.privateSupport(id),
+        this.openBlocker(id),
+      ]);
     const grandchildren = children.length
       ? await this.db.query<NodeSummary>(
           `${SUMMARY_SELECT} where n.parent_id = any($1::uuid[]) order by n.created_at`,
@@ -715,7 +748,7 @@ export class Store {
       relations,
       estimate,
       claims,
-      hints: focusHints(node, relations),
+      hints: focusHints(node, blocker),
       served_privately,
       children: children.map((c) => ({
         ...c,
@@ -776,7 +809,7 @@ export class Store {
            and (
              (n.leaf_type = 'human' and n.unclear_reason is not null)
              or (n.leaf_type = 'agent' and not ${blockedSql("n")})
-             or (n.leaf_type is null and not exists (select 1 from nodes c where c.parent_id = n.id)
+             or (n.leaf_type is null and not exists (select 1 from visible_nodes c where c.parent_id = n.id)
                  and not ${blockedSql("n")})
              or (n.status = 'proposed' and n.split_at is not null)
            )
@@ -823,18 +856,38 @@ export class Store {
     });
   }
 
-  /** Decompose on focus (PROCESS.md 4.1 and 6). Adds children and records the split's hypothesis. */
-  async split(parentId: string, input: SplitRecord & { children: NewNodeInput[] }, actor: string) {
+  /**
+   * Decompose on focus (PROCESS.md 4.1 and 6). Adds children and records the split's hypothesis.
+   * The children are as visible as their parent unless `visibility` says otherwise. Private steps
+   * under a public task belong to whoever adds them, and nothing about them is written on that
+   * task: the reasoning goes in the log of each step (PROCESS.md 2.5).
+   */
+  async split(
+    parentId: string,
+    input: SplitRecord & { children: Omit<NewNodeInput, "visibility">[]; visibility?: Visibility },
+    actor: string
+  ) {
     if (!input.children.length) throw new ProcessError("A split needs at least one child.");
     checkStepDoers(input.children);
     return this.db.transaction(async (tx) => {
-      const parent = await new Store(tx, this.viewer).startSplit(parentId, input);
+      const store = new Store(tx, this.viewer);
+      const parent = await store.checkSplittable(parentId);
+      const visibility = input.visibility ?? parent.visibility;
+      if (visibility === "public" && parent.visibility === "private") {
+        throw new ProcessError(
+          "A step under a private task is private too; leave visibility out. Nothing was saved."
+        );
+      }
+      const apart = visibility !== parent.visibility;
+      if (apart) this.signedIn("Sign in to add a private step. Nothing was saved.");
+      else await store.recordOnParent(parentId, input);
       const ids: string[] = [];
       for (const child of input.children) {
         const [row] = await tx.query<{ id: string }>(
           `insert into nodes (parent_id, title, done_check, next_action, labels, created_by,
              owner_user_id, visibility)
-           select $1, $2, $3, $4, $5, $6, p.owner_user_id, p.visibility from nodes p where p.id = $1
+           select $1, $2, $3, $4, $5, $6, case when $7 then $8::uuid else p.owner_user_id end, $9
+           from nodes p where p.id = $1
            returning id`,
           [
             parentId,
@@ -843,30 +896,41 @@ export class Store {
             child.next_action ?? null,
             child.labels ?? parent.labels,
             actor,
+            apart,
+            this.viewer,
+            visibility,
           ]
         );
         ids.push(row.id);
         await saveNodeDetails(tx, { nodeId: row.id, input: child, actor });
         await saveStepDoer(tx, row.id, child);
-        await logEvent(tx, row.id, actor, "created", `Split from "${parent.title}"`);
+        await logEvent(
+          tx,
+          row.id,
+          actor,
+          "created",
+          apart ? privateReasoning(input) : "Split from the task above it"
+        );
       }
-      await recordSplit(tx, {
-        nodeId: parentId,
-        kind: "split",
-        split: input,
-        childIds: ids,
-        actor,
-      });
-      await logEvent(
-        tx,
-        parentId,
-        actor,
-        "split",
-        `${ids.length} children. Hypothesis: ${input.hypothesis}`
-      );
-      const children = await new Store(tx, this.viewer).children(parentId);
+      if (!apart) {
+        await recordSplit(tx, {
+          nodeId: parentId,
+          kind: "split",
+          split: input,
+          childIds: ids,
+          actor,
+        });
+        await logEvent(
+          tx,
+          parentId,
+          actor,
+          "split",
+          `${ids.length} children. Hypothesis: ${input.hypothesis}`
+        );
+      }
+      const children = await store.children(parentId);
       return {
-        parent: await new Store(tx, this.viewer).getNode(parentId),
+        parent: await store.getNode(parentId),
         children,
         check_overlap: await overlapCandidates(
           tx,
@@ -895,7 +959,8 @@ export class Store {
     if (!input.rootIds.length) throw new ProcessError("Name at least one root to adopt.");
     return this.db.transaction(async (tx) => {
       const store = new Store(tx, this.viewer);
-      const parent = await store.startSplit(parentId, input);
+      const parent = await store.checkSplittable(parentId);
+      await store.recordOnParent(parentId, input);
       const adopted: NodeSummary[] = [];
       for (const rootId of input.rootIds) {
         const root = await store.getNode(rootId);
@@ -915,7 +980,7 @@ export class Store {
           }
           throw error;
         }
-        await logEvent(tx, rootId, actor, "adopted", `Adopted under "${parent.title}"`);
+        await logEvent(tx, rootId, actor, "adopted");
         adopted.push(await store.getNode(rootId));
       }
       await recordSplit(tx, {
@@ -930,14 +995,27 @@ export class Store {
         parentId,
         actor,
         "split",
-        `Adopted ${adopted.length} root(s): ${adopted.map((n) => n.title).join("; ")}. Hypothesis: ${input.hypothesis}`
+        `Adopted ${adopted.length} root(s). Hypothesis: ${input.hypothesis}`
       );
       return { parent: await store.getNode(parentId), adopted };
     });
   }
 
-  /** Check a node can take children and record the split's hypothesis on it. */
-  private async startSplit(parentId: string, input: SplitRecord): Promise<NodeSummary> {
+  /** An open task this one is blocked by; `title` is null when the viewer may not see it. */
+  private async openBlocker(id: string): Promise<{ title: string | null } | undefined> {
+    const [blocker] = await this.db.query<{ title: string | null }>(
+      `select case when ${seenSql("bn")} then bn.title end as title
+       from node_relations br join nodes bn on bn.id = br.to_id
+       where br.from_id = $1 and br.type = 'blocked_by' and bn.status not in ('done','overtaken')
+       order by title nulls last limit 1`,
+      [id]
+    );
+    return blocker;
+  }
+
+  /** Check a node can take children. Its row stays locked, so it cannot close meanwhile. */
+  private async checkSplittable(parentId: string): Promise<NodeSummary> {
+    await lockNode(this.db, parentId);
     const parent = await this.getNode(parentId);
     if (CLOSED.includes(parent.status))
       throw new ProcessError(`Node is ${parent.status}; it cannot be split.`);
@@ -946,25 +1024,24 @@ export class Store {
         "Node is marked as a leaf. Unmark it with update_node (leaf_type: null) before splitting."
       );
     }
-    const [blocker] = await this.db.query<{ title: string }>(
-      `select bn.title from node_relations br join nodes bn on bn.id = br.to_id
-       where br.from_id = $1 and br.type = 'blocked_by' and bn.status not in ('done','overtaken')
-       limit 1`,
-      [parentId]
-    );
+    const blocker = await this.openBlocker(parentId);
     if (blocker) {
       throw new ProcessError(
-        `Not yet: this task is blocked by "${blocker.title}", which is still open. ` +
+        `Not yet: this task is blocked by ${nameOrPrivate(blocker.title)}, which is still open. ` +
           "How to split it depends on what that task finds, so splitting now would plan past an open decision (PROCESS.md 4.4). " +
           "Refine its title or done check instead, and split it once the blocker is done."
       );
     }
+    return parent;
+  }
+
+  /** Record a split's reasoning on the task that is split, which everyone who sees it can read. */
+  private async recordOnParent(parentId: string, input: SplitRecord): Promise<void> {
     await this.db.query(
       `update nodes set split_hypothesis = $2, split_prediction = $3, split_assumptions = $4,
          split_at = now(), status = 'proposed', needs_split = false where id = $1`,
       [parentId, input.hypothesis, input.prediction ?? null, input.assumptions ?? null]
     );
-    return parent;
   }
 
   /** Confirm a node as a leaf for an agent or a human (PROCESS.md 3). */
@@ -982,22 +1059,30 @@ export class Store {
     } & TaskDetailsInput,
     actor: string
   ) {
-    const node = await this.getNode(id);
-    if (node.child_count > 0) throw new ProcessError("A node with children is not a leaf.");
-    assertOpen(node);
-    const doneCheck = input.done_check ?? node.done_check;
-    const missing = missingLeafFields(input.type, { ...input, done_check: doneCheck });
-    if (missing.includes("done_check")) {
-      throw new ProcessError("A leaf needs a yes/no done check (done_check).");
-    }
-    if (missing.length) {
-      throw new ProcessError("A human leaf needs who, what and how (PROCESS.md 3.3).");
-    }
     return this.db.transaction(async (tx) => {
+      const store = new Store(tx, this.viewer);
+      await lockNode(tx, id);
+      const node = await store.getNode(id);
+      if (node.child_count > 0) throw new ProcessError("A node with children is not a leaf.");
+      assertOpen(node);
+      // No child is visible here, so whatever holds the task is a private step of its owner.
+      if ((await openHolders(tx, id)).length) {
+        throw new ProcessError(
+          `A node with children is not a leaf: ${countPrivateSteps(node.unseen_open_child_count)} open.`
+        );
+      }
+      const doneCheck = input.done_check ?? node.done_check;
+      const missing = missingLeafFields(input.type, { ...input, done_check: doneCheck });
+      if (missing.includes("done_check")) {
+        throw new ProcessError("A leaf needs a yes/no done check (done_check).");
+      }
+      if (missing.length) {
+        throw new ProcessError("A human leaf needs who, what and how (PROCESS.md 3.3).");
+      }
       await writeLeaf(tx, id, { ...input, done_check: doneCheck });
       await saveNodeDetails(tx, { nodeId: id, input, actor });
       await logEvent(tx, id, actor, "note", `Marked as ${input.type} leaf`);
-      return new Store(tx, this.viewer).getNode(id);
+      return store.getNode(id);
     });
   }
 
@@ -1068,6 +1153,7 @@ export class Store {
   }
 
   async release(id: string, actor: string, note?: string) {
+    await this.getNode(id);
     return this.db.transaction(async (tx) => {
       await this.closeClaim(tx, id, "released");
       await logEvent(tx, id, actor, "released", note);
@@ -1096,6 +1182,7 @@ export class Store {
   }
 
   private async applyReport(id: string, input: ReportInput, actor: string) {
+    await lockNode(this.db, id);
     const node = await this.getNode(id);
     if (CLOSED.includes(node.status)) throw new ProcessError(`Node is already ${node.status}.`);
     // Claims are exclusive (PROCESS.md 8): only the claimer reports on a claimed node.
@@ -1119,10 +1206,9 @@ export class Store {
       return { node: await this.getNode(id) };
     }
 
-    if (node.child_count > node.done_child_count) {
-      throw new ProcessError(
-        "This node still has open children. Finish or mark them overtaken first."
-      );
+    const holders = await openHolders(this.db, id);
+    if (holders.length) {
+      throw new ProcessError(openChildrenRefusal(holders, node.unseen_open_child_count));
     }
     const level = input.verification_level ?? (input.evidence ? 2 : 1);
     await this.db.query(`update nodes set status = 'done', verification_level = $2 where id = $1`, [
@@ -1172,41 +1258,47 @@ export class Store {
       [leaf.id, row.id]
     );
     await saveStepDoer(this.db, row.id, doer);
-    await logEvent(this.db, row.id, actor, "created", `Follow-up of "${leaf.title}"`);
+    await logEvent(this.db, row.id, actor, "created", "Follow-up of a step that is done");
     return this.getNode(row.id);
   }
 
   /**
    * A done task closes the tasks it overtakes, and everything open below them, as overtaken
-   * (PROCESS.md 2.4; owner decision 2026-11-20). Returns what it closed.
+   * (PROCESS.md 2.4; owner decision 2026-11-20). Returns what it closed. Only tasks the actor can
+   * see: nobody's report changes a private task of someone else. When a private task closes a
+   * public one, the public log does not say whose it was.
    */
   private async closeOvertakenBy(
     done: NodeSummary,
     actor: string
   ): Promise<{ id: string; title: string }[]> {
     const hits = await openOvertakenBy(this.db, done.id);
-    const note = `Overtaken by "${done.title}", which is done.`;
+    const note = "Another task that is done made this one unnecessary.";
     for (const hit of hits) {
+      const by =
+        done.visibility === "private" && hit.visibility === "public" ? SYSTEM_ACTOR : actor;
       await this.db.query(
         `update nodes set status = 'overtaken', overtaken_note = $2 where id = $1`,
         [hit.id, note]
       );
       await endClaim(this.db, hit.id, "overtaken");
-      await logEvent(this.db, hit.id, actor, "overtaken", note);
+      await logEvent(this.db, hit.id, by, "overtaken", note);
     }
-    return hits;
+    return hits.map(({ id, title }) => ({ id, title }));
   }
 
   /**
-   * The split hypothesis is tested by results (PROCESS.md 6): once the last child closes, done or
-   * overtaken, point the agent at the parent.
+   * The split hypothesis is tested by results (PROCESS.md 6): once nothing keeps the parent open
+   * any more, point the agent at it. Silent when the parent is private and someone else's.
    */
   private async parentCheck(parentId: string | null): Promise<string | undefined> {
     if (!parentId) return undefined;
-    const parent = await this.getNode(parentId);
-    if (parent.child_count !== parent.done_child_count) return undefined;
+    const parent = await this.findNode(parentId);
+    // Without a recorded split there is no hypothesis to test, only somebody's private steps.
+    if (!parent?.split_at || CLOSED.includes(parent.status)) return undefined;
+    if ((await openHolders(this.db, parentId)).length) return undefined;
     return (
-      `All children of "${parent.title}" are now closed. Test the split's hypothesis: ` +
+      `Nothing below "${parent.title}" keeps it open any more. Test the split's hypothesis: ` +
       `is the parent's done check met${parent.split_prediction ? ` and did "${parent.split_prediction}" happen` : ""}? ` +
       "If so report it done; if not, re-plan it."
     );
@@ -1253,31 +1345,62 @@ export class Store {
 
   /**
    * Relate two tasks with a typed relation (relations.ts). blocked_by keeps the task out of the
-   * work lists until the other is closed; a blocked_by loop is refused.
+   * work lists until the other is closed; a blocked_by loop is refused. The log says only that
+   * there is a relation: the relation itself, shown to who can see both ends, names the tasks.
    */
   async relate(input: RelationInput, actor: string) {
     const from = await this.getNode(input.fromId);
     const to = await this.getNode(input.toId);
     await addRelation(this.db, input, actor);
-    await logEvent(
-      this.db,
-      from.id,
-      actor,
-      "link",
-      `${input.type}: ${to.title}${input.note ? ` (${input.note})` : ""}`
-    );
+    await logEvent(this.db, logSide(from, to).id, actor, "link", input.type);
     return this.relations(from.id);
   }
 
   /** Remove a typed relation. */
   async unrelate(input: Omit<RelationInput, "note">, actor: string) {
+    const from = await this.getNode(input.fromId);
     const to = await this.getNode(input.toId);
     if (!(await removeRelation(this.db, input))) {
       throw new ProcessError(`No ${input.type} relation between these tasks.`);
     }
-    await logEvent(this.db, input.fromId, actor, "link", `Removed ${input.type}: ${to.title}`);
+    await logEvent(this.db, logSide(from, to).id, actor, "link", `Removed ${input.type}`);
     return this.relations(input.fromId);
   }
+}
+
+/** Who the log names when naming the person would give away a private task of theirs. */
+const SYSTEM_ACTOR = "Point At";
+
+const nameOrPrivate = (title: string | null) => (title === null ? "a private task" : `"${title}"`);
+
+/** A relation between a public and a private task is logged on the private one only. */
+const logSide = (from: NodeSummary, to: NodeSummary) =>
+  from.visibility === "public" && to.visibility === "private" ? to : from;
+
+/** The log line of a private step under a public task: why it is there. */
+const privateReasoning = (split: SplitRecord): string =>
+  [
+    `Private step. Hypothesis: ${split.hypothesis}`,
+    split.prediction && `Prediction: ${split.prediction}`,
+    split.assumptions && `Rests on: ${split.assumptions}`,
+  ]
+    .filter(Boolean)
+    .join("\n");
+
+/** Names shown in a refusal; the rest is counted. */
+const NAMED_IN_REFUSAL = 5;
+
+/**
+ * Names the open steps the caller can see and counts every private one they cannot, also when
+ * only some of those hold the task open: the number must not say whose they are.
+ */
+function openChildrenRefusal(holders: { title: string | null }[], unseen: number): string {
+  const titles = holders.flatMap(({ title }) => (title === null ? [] : [`"${title}"`]));
+  const more = titles.length - NAMED_IN_REFUSAL;
+  const named =
+    titles.slice(0, NAMED_IN_REFUSAL).join(", ") + (more > 0 ? ` and ${more} more` : "");
+  const open = [named, unseen > 0 ? countPrivateSteps(unseen) : ""].filter(Boolean).join(", and ");
+  return `This node still has open children: ${open}. Nothing was changed. Finish or mark them overtaken first.`;
 }
 
 function assertOpen(node: NodeSummary): void {
@@ -1299,24 +1422,14 @@ function checkFollowUpStep(node: NodeSummary, input: ReportInput): void {
  * Planning reminders shown when an agent focuses a task: the rules agents most often need at
  * that moment, so they meet them even without rereading the process document.
  */
-function focusHints(
-  node: NodeSummary,
-  relations: Awaited<ReturnType<typeof relationsOf>>
-): string[] {
+function focusHints(node: NodeSummary, blocker: { title: string | null } | undefined): string[] {
   const hints: string[] = [];
-  const openBlockers = relations.filter(
-    (r) =>
-      r.type === "blocked_by" &&
-      r.direction === "out" &&
-      r.status !== "done" &&
-      r.status !== "overtaken"
-  );
-  if (openBlockers.length && !node.leaf_type && node.child_count === 0) {
+  if (blocker && !node.leaf_type && node.child_count === 0) {
     hints.push(
-      `Blocked by "${openBlockers[0].title}": do not split this yet. Its subtasks depend on what that task finds (PROCESS.md 4.4).`
+      `Blocked by ${nameOrPrivate(blocker.title)}: do not split this yet. Its subtasks depend on what that task finds (PROCESS.md 4.4).`
     );
   }
-  if (node.child_count === 0 && !node.leaf_type && !openBlockers.length) {
+  if (node.child_count === 0 && !node.leaf_type && !blocker) {
     hints.push(
       "Before splitting: does a later step depend on the outcome of an earlier one? Split only up to that decision, and record the later steps as blocked by it (PROCESS.md 4.4)."
     );

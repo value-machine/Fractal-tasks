@@ -23,7 +23,7 @@ Pages (thin): `src/pages/goal-tree/GoalNodePage.tsx` renders the zoom view with 
 
 ## Dependencies
 
-- Edge Function `point-at`: `GET /api/nodes/:id/neighbourhood?depth=` (`Store.neighbourhood`): the task, its path up, up to 3 levels down with at most 24 children per task (the rest as `hidden_children`), and the relations touching them (far ends as stubs). Private goals stay private.
+- Edge Function `point-at`: `GET /api/nodes/:id/neighbourhood?depth=` (`Store.neighbourhood`): the task, its path up, up to 3 levels down with at most 24 children per task (the rest as `hidden_children`), and the relations touching them (far ends as stubs). Private tasks stay private; `unseen_open_child_count` says how many open steps others keep private.
 - No drawing library: Canvas 2D and DOM only. Kit: `Button`, `Alert`.
 
 ## Decisions

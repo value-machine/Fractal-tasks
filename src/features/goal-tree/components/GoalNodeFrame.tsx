@@ -10,7 +10,11 @@ import {
   GOAL_VERIFICATION_LABELS,
   isGoalClosed,
 } from "@/features/goal-tree/types/goalTreeLabels";
-import { GoalPrivatePill, GoalStatusPill } from "@/features/goal-tree/components/GoalPills";
+import {
+  GoalPrivatePill,
+  GoalPrivateSteps,
+  GoalStatusPill,
+} from "@/features/goal-tree/components/GoalPills";
 
 const Fact = ({ term, children }: { term: string; children: string }) => (
   <div className="text-sm">
@@ -128,9 +132,10 @@ export const GoalNodeFrame = ({ node }: { node: GoalNodeSummary }) => (
     >
       {node.title}
     </h1>
-    <div className="mt-2 flex flex-wrap items-center gap-2 empty:hidden">
+    <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted-foreground empty:hidden">
       {isGoalClosed(node.status) && <GoalStatusPill status={node.status} />}
       <GoalPrivatePill visibility={node.visibility} />
+      <GoalPrivateSteps open={node.unseen_open_child_count} />
     </div>
     {node.next_action && <p className="mt-4 max-w-[60ch] text-lg">{node.next_action}</p>}
     {node.leaf_type === "human" && node.leaf_what && (

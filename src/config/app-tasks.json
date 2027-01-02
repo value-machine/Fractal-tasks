@@ -1,11 +1,5 @@
 [
   {
-    "title": "Private steps under a public goal",
-    "description": "Outcome: any task can be private or public on its own · Done when: in a tree with a private step under a public goal and a public step under that, every viewer sees the whole tree, and others see only \"Private step\" and counts of what is hidden. This slice: the leaks of private titles through relations and logs are closed, and a signed-in person can add private steps under a public goal. Builds after \"Every step says who does it\" (lap task-visibility).",
-    "status": "in-progress",
-    "outcome": "task-visibility"
-  },
-  {
     "title": "Public steps under a private one",
     "description": "Outcome: any task can be private or public on its own · Done when: in a tree with a private step under a public goal and a public step under that, every viewer sees the whole tree, and others see only \"Private step\" and counts of what is hidden. This slice: split_node takes public steps under a private task, and others see a nameless \"Private step\" in the tree, the zoom view, the graph and the path.",
     "status": "to-do",
@@ -25,7 +19,7 @@
   },
   {
     "title": "MCP: the reusable foundation with checks and a test set",
-    "description": "Outcome: Point At's MCP server runs on a small reusable foundation that other projects can copy · Done when: on the same test requests success is no lower than before, nothing else changes, and replies are at least 70% smaller. Waits for the owner's decision on the design. This slice: risk labels, short replies, helpful errors, login and automatic checks on version 2 of the official package; nothing live changes.",
+    "description": "Outcome: Point At's MCP server runs on a small reusable foundation that other projects can copy · Done when: on the same test requests success is no lower than before, nothing else changes, and replies are at least 70% smaller. Waits for the owner's decision on the design. This slice: risk labels, short replies, helpful errors, login and automatic checks on version 2 of the official package; nothing live changes. The check script of meta-build-mcp reports that none of the 23 tools set their risk labels (2027-01-02).",
     "status": "to-do",
     "outcome": "mcp-system"
   },
@@ -105,6 +99,11 @@
   {
     "title": "Foundation: Point At tests — one database setup helper",
     "description": "The same database setup block is written out in four Point At test files under supabase/functions/_shared/pointAt. Move it into one helper at the next change to one of them (code-style rule F2).",
+    "status": "to-do"
+  },
+  {
+    "title": "A task shows \"-1 days idle\" right after a change",
+    "description": "The reply to a write reads idle_days inside the same transaction, where the change is slightly newer than now(), so it says -1. Lists are right. Count from 0 in store.ts and neighbourhood.ts (seen live 2027-01-02).",
     "status": "to-do"
   }
 ]

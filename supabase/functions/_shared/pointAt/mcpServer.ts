@@ -21,7 +21,7 @@ How to take part:
 - Do not plan past an open decision: when later steps depend on the outcome of an earlier one (which town, which partner, what a reply says), split only up to that decision and mark the later steps blocked_by it. A blocked task cannot be split until its blocker is done.
 - After creating or splitting, check the check_overlap list: if your new task makes any of them unnecessary once done, relate it with "overtakes"; if it is the same task, use "duplicate_of".
 - Context goes in as links (a document, a page, a result you wrote elsewhere); Point At stores no files.
-- Goals are public by default. A personal goal ("battle my own loneliness") can be created private: only its owner and their agents see it. A private step can "also_serve" a public goal; the public goal then shows only a count of such steps. my_tasks lists the person's own work: every open task they own with nothing open below it, public or private, plus the tasks they claimed.
+- Goals are public by default. A personal goal ("battle my own loneliness") can be created private: only its owner and their agents see it. A public task can also get private steps (split_node with visibility "private"): others then see only how many are open. A private step can "also_serve" a public goal; the public goal then shows only a count of such steps. my_tasks lists the person's own work: every open task they own with nothing open below it, public or private, plus the tasks they claimed.
 - A human step that waits on someone else (a reply, a decision) gets a follow_up when you mark it as a leaf; reporting it done then creates that follow-up task (say who does it with follow_up_step), so the waiting stays visible. There are no reminders or timers: idle_days and blocks_open in every work list show what has stalled.
 - Claim before you work, and report back afterwards. Reviews of a split must come from someone other than its author.
 - When the person says something about Point At itself (the site, these tools) does not work or could be better, offer to pass it on with give_feedback. That is for the app, not for the content of tasks.`;
@@ -155,8 +155,12 @@ export function createMcpServer(store: Store, identity: McpIdentity = {}): McpSe
       const result = await fn();
       return { content: [{ type: "text" as const, text: JSON.stringify(result, null, 2) }] };
     } catch (err) {
+      // A raw database error can name rows the caller may not know about: log it, don't send it.
+      if (!(err instanceof ProcessError)) console.error("point-at tool failed", err);
       const message =
-        err instanceof ProcessError ? err.message : `Unexpected error: ${(err as Error).message}`;
+        err instanceof ProcessError
+          ? err.message
+          : "Something went wrong on the server. Read the task again before you retry, to see whether anything changed.";
       return { isError: true, content: [{ type: "text" as const, text: message }] };
     }
   };
@@ -326,6 +330,12 @@ export function createMcpServer(store: Store, identity: McpIdentity = {}): McpSe
         prediction: z.string().optional(),
         assumptions: z.string().optional(),
         children: z.array(newNode).min(1),
+        visibility: z
+          .enum(["public", "private"])
+          .optional()
+          .describe(
+            'Left out, the steps are as visible as the node; under a private node they are always private. "private" under a public node: only the signed-in person and their agents see these steps and this hypothesis; the node itself does not change, and others see only how many private steps are open. For public and private steps, make two calls.'
+          ),
         actor: actorField,
       },
     },
@@ -428,7 +438,7 @@ export function createMcpServer(store: Store, identity: McpIdentity = {}): McpSe
     {
       title: "Report back",
       description:
-        'Report what happened. "done" closes the node; give evidence where you can and a verification level ' +
+        'Report what happened. "done" closes the node, unless it has open steps; of the private ones only those of its owner count; give evidence where you can and a verification level ' +
         "(1 self-reported, 2 evidence attached, 3 tool-verified, 4 outcome observed). " +
         '"unclear" bounces a human leaf back to the agents with what is unclear. "progress" adds a note.',
       inputSchema: {
@@ -482,7 +492,7 @@ export function createMcpServer(store: Store, identity: McpIdentity = {}): McpSe
     {
       title: "Make a goal public or private",
       description:
-        "Change who sees a root goal and everything under it. Only the goal's owner can, and only on roots.",
+        "Change who sees a root goal and everything under it. Only the goal's owner can, and only on roots. Making a goal public also publishes its history. Making a goal private is refused when a private step or someone else's goal is below it. To keep one step private, add it with split_node and visibility \"private\".",
       inputSchema: {
         id: z.string().uuid().describe("The root goal."),
         visibility: z.enum(["public", "private"]),
@@ -499,7 +509,7 @@ export function createMcpServer(store: Store, identity: McpIdentity = {}): McpSe
       title: "My own tasks",
       description:
         "The signed-in person's own list, the same as their My tasks page. `steps` holds every open task they own with nothing open below it, public or private, plus every open task they claimed; at most 200, oldest first (`steps_note` says when it may be cut off). " +
-        "Each names its goal, who does it (`done_by`), whether it is blocked and by what they may see, and how long it has been idle. `undecided_note` appears when steps do not say who does them: propose an answer for each, and record it once the person agrees. In `done_by`, `to_split` is a step that still has to be split (or marked as a leaf if it now fits one turn) and `undecided` one that says nothing; an undecided one whose children are all closed needs a check whether it is done. " +
+        "Private steps they added under someone else's goal are included. Each names its goal, who does it (`done_by`), whether it is blocked and by what they may see, and how long it has been idle. `undecided_note` appears when steps do not say who does them: propose an answer for each, and record it once the person agrees. In `done_by`, `to_split` is a step that still has to be split (or marked as a leaf if it now fits one turn) and `undecided` one that says nothing; an undecided one whose children are all closed needs a check whether it is done. " +
         "`private_goals` (closed ones included) and `claimed` hold those tasks in full. Goals without an owner, such as those made before sign-in existed, show only the steps the person claimed.",
       annotations: { readOnlyHint: true },
     },

@@ -20,6 +20,8 @@ export interface TaskExplorerNode {
   child_count: number;
   /** Children that exist but are not in this window. */
   hidden_children: number;
+  /** Open steps other people keep private: a number, never what or whose. */
+  unseen_open_child_count?: number;
   idle_days: number;
   blocks_open: number;
 }

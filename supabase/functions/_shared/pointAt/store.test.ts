@@ -343,7 +343,11 @@ describe("overtakes", () => {
       "Care for the plants on plot 3",
       "Water",
     ]);
-    expect((await store.getNode(park.id)).overtaken_note).toMatch(/Build a house on plot 3/);
+    // The relation says which task did it, not the note: a note would outlast a task turning private.
+    expect((await store.getNode(park.id)).overtaken_note).toMatch(/Another task that is done/);
+    expect(await store.relations(park.id)).toMatchObject([
+      { type: "overtakes", direction: "in", title: "Build a house on plot 3" },
+    ]);
     // A subtask that was already done stays done.
     expect((await store.getNode(care[1].id)).status).toBe("done");
   });
@@ -356,15 +360,9 @@ describe("overtakes", () => {
   });
 
   it("should list open tasks that share a label when a new task is created", async () => {
-    const care = await store.createRoot(
-      { title: "Water the plants", labels: ["plot 3"] },
-      AUTHOR
-    );
+    const care = await store.createRoot({ title: "Water the plants", labels: ["plot 3"] }, AUTHOR);
     await store.createRoot({ title: "Unrelated", labels: ["elsewhere"] }, AUTHOR);
-    const house = await store.createRoot(
-      { title: "Build a house", labels: ["plot 3"] },
-      OTHER
-    );
+    const house = await store.createRoot({ title: "Build a house", labels: ["plot 3"] }, OTHER);
     expect(house.check_overlap.map((c) => [c.id, c.shared_labels])).toEqual([
       [care.id, ["plot 3"]],
     ]);
@@ -402,7 +400,7 @@ describe("links", () => {
 describe("private goals", () => {
   const ALICE_ID = "00000000-0000-4000-8000-00000000a11c";
   const BOB_ID = "00000000-0000-4000-8000-0000000000b0";
-  const as = <T,>(viewer: string | null, fn: (s: Store) => Promise<T>) => Store.as(db, viewer, fn);
+  const as = <T>(viewer: string | null, fn: (s: Store) => Promise<T>) => Store.as(db, viewer, fn);
 
   beforeEach(async () => {
     await addAuthUsers(db, ALICE_ID, BOB_ID);
@@ -452,9 +450,9 @@ describe("private goals", () => {
 
   it("should let only the owner change a goal's visibility, for its whole tree", async () => {
     const { root, step } = await alicesPrivateGoal();
-    await expect(
-      as(BOB_ID, (s) => s.setVisibility(root.id, "public", "Bob"))
-    ).rejects.toThrow(/No node/);
+    await expect(as(BOB_ID, (s) => s.setVisibility(root.id, "public", "Bob"))).rejects.toThrow(
+      /No node/
+    );
     await as(ALICE_ID, (s) => s.setVisibility(root.id, "public", "Alice"));
     await as(null, async (s) => expect((await s.getNode(step.id)).visibility).toBe("public"));
     const legacy = await store.createRoot({ title: "Created without an account" }, AUTHOR);
@@ -483,7 +481,9 @@ describe("private goals", () => {
     const { root } = await alicesPrivateGoal();
     const big = await as(ALICE_ID, (s) => s.createRoot({ title: "Public goal" }, "Alice"));
     await expect(
-      as(ALICE_ID, (s) => s.adopt(big.id, { hypothesis: "Part of it", rootIds: [root.id] }, "Alice"))
+      as(ALICE_ID, (s) =>
+        s.adopt(big.id, { hypothesis: "Part of it", rootIds: [root.id] }, "Alice")
+      )
     ).rejects.toThrow(/visibility/);
   });
 
@@ -555,7 +555,11 @@ describe("private goals", () => {
     expect(list.steps_note).toBeUndefined();
     const byId = new Map(list.steps.map((line) => [line.id, line]));
     expect([...byId.keys()].sort()).toEqual([step.id, ask.id, use.id].sort());
-    expect(byId.get(ask.id)).toMatchObject({ done_by: "person", goal: goal.title, visibility: "public" });
+    expect(byId.get(ask.id)).toMatchObject({
+      done_by: "person",
+      goal: goal.title,
+      visibility: "public",
+    });
     expect(byId.get(step.id)).toMatchObject({ goal: root.title, visibility: "private" });
     expect(byId.get(use.id)).toEqual({
       id: use.id,
@@ -630,7 +634,10 @@ describe("loop signals", () => {
     const { children } = await rootWithChildren("Ask the council", "Use the answer", "Unrelated");
     const [ask, use] = children.map((n) => n.id);
     await store.relate({ fromId: use, toId: ask, type: "blocked_by" }, AUTHOR);
-    await db.query("update node_events set created_at = now() - interval '8 days' where node_id = $1", [ask]);
+    await db.query(
+      "update node_events set created_at = now() - interval '8 days' where node_id = $1",
+      [ask]
+    );
     // The guard trigger stamps updated_at on every update; switch it off to age the task.
     await db.query("alter table nodes disable trigger nodes_guard_trg");
     await db.query("update nodes set updated_at = now() - interval '8 days' where id = $1", [ask]);
