@@ -31,9 +31,7 @@ async function addGoals(...titles: string[]) {
 /** A visitor's search, as titles plus the note that says how well they match. */
 async function find(query: string, limit?: number, viewer: string | null = null) {
   const reply = await as(viewer, (s) => s.searchOrNearest(query, limit));
-  return Array.isArray(reply)
-    ? { titles: reply.map((t) => t.title) }
-    : { note: reply.note, titles: reply.tasks.map((t) => t.title) };
+  return { ...(reply.note && { note: reply.note }), titles: reply.tasks.map((t) => t.title) };
 }
 
 describe("searching with an ordinary phrase", () => {
@@ -63,7 +61,7 @@ describe("searching with an ordinary phrase", () => {
     ]);
   });
 
-  it("should return only the full matches, as a plain list, when a task has all the words", async () => {
+  it("should return only the full matches, without a note, when a task has all the words", async () => {
     await addGoals("Plant a shared garden", "Paint a garden fence");
     expect(await find("shared garden")).toEqual({ titles: ["Plant a shared garden"] });
   });

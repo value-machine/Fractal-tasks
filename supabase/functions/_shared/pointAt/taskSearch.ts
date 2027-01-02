@@ -1,9 +1,9 @@
 import type { Db } from "./db.ts";
 import type { NodeSummary } from "./store.ts";
 
-/** What a search answers when no task has all the words: the nearest tasks, and how near they are. */
-export interface NearestTasks {
-  note: string;
+/** What a search answers. The note is there when no task has all the words, and says how near these are. */
+export interface TaskSearchResult {
+  note?: string;
   tasks: NodeSummary[];
 }
 

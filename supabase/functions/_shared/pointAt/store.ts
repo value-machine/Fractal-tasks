@@ -51,7 +51,7 @@ import {
   NEAREST_LIMIT,
   NEAREST_NOTES,
   nearestTaskIds,
-  type NearestTasks,
+  type TaskSearchResult,
 } from "./taskSearch.ts";
 import {
   CHILD_COUNTS_JOIN,
@@ -780,9 +780,9 @@ export class Store {
    * Like `search`, but when no task has all the words: the tasks with some of them, best first,
    * with a note that says so. An agent that gets an empty list creates a duplicate.
    */
-  async searchOrNearest(query: string, limit?: number): Promise<NodeSummary[] | NearestTasks> {
+  async searchOrNearest(query: string, limit?: number): Promise<TaskSearchResult> {
     const full = await this.search(query, limit);
-    if (full.length > 0) return full;
+    if (full.length > 0) return { tasks: full };
     if (excludesWords(query)) return { note: NEAREST_NOTES.excluded, tasks: [] };
     const ids = await nearestTaskIds(this.db, query, limit ?? NEAREST_LIMIT);
     if (ids.length === 0) return { note: NEAREST_NOTES.none, tasks: [] };

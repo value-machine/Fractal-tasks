@@ -4,7 +4,7 @@
 
 Shows what an AI agent working in Point At is given, so a person can check it loads the right context. Two moments:
 
-1. **On connect** (`/agents/context`): the MCP instructions, every tool with its description, and the process document agents are told to read first.
+1. **On connect** (`/agents/context`): the MCP instructions, every tool with its description, and the process document agents read before splitting a goal or reviewing a split.
 2. **On focusing a task** (`/nodes/:id/agent-view`): the goal's graph with the tasks in the agent's context highlighted and the rest faded, the planning hints it gets, related tasks from other goals, and the exact `focus_node` payload.
 
 It also hands a task to the person's agent: "Open in Claude" beside the My tasks heading for the whole list, on its folded rows and on a task's own card opens their agent platform with a prompt filled in. "Add a task" on My tasks does the same for a task that does not exist yet.

@@ -28,29 +28,31 @@ With a task "Ask the school board for permission", `search_nodes` for "school bo
 
 ## Owner test
 
-app — after the function is deployed: ask a connected agent to search Point At for a phrase of which only some words occur in an existing task. The site preview shows nothing new.
+app — after the function is deployed: ask a connected agent to search Point At for a phrase of which only some words occur in an existing task. In the site preview only the caption of the process text on `/agents/context` changes.
 
 ## In scope
 
 - When no task has all the words, `search_nodes` answers with tasks that have some of them, those with the most words first, and says so.
 - When no task has any of the words, it says so instead of a bare empty list.
 - The tool's description tells the agent this.
+- Agents read the whole process document only before splitting a goal or reviewing a split (added 2027-01-02 on the owner's decision, D9): the instructions, the tool descriptions, the process text and its generated copy, and the site's caption. The short instructions hold what small changes need.
 
 ## Out of scope
 
 - Will NOT do: word endings, typos or meaning ("panel" for "panels") — deferred (backlog: semantic search)
 - Will NOT do: short lines and pages in search replies — deferred (outcome `mcp-system`, slice 4)
 - Will NOT touch: the site's search page and `GET /api/search` — stays unchanged
-- Will NOT touch: "read the process first" in the instructions — waits for the owner
 - Will NOT touch: tool names, the database schema, `check_overlap`
 
 ## Edges
 
-| Feature area                                                           | Loop today                                                                                    | Hook point                                                            | Ride / new                       |
-| ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- | -------------------------------- |
-| Point At store (`supabase/functions/_shared/pointAt/store.ts`)         | `Store.search` returns tasks with all words, or the phrase in the title, from `visible_nodes` | new `Store.searchOrNearest` beside it; the SQL in new `taskSearch.ts` | ride — same summaries, same view |
-| Point At MCP tools (`supabase/functions/_shared/pointAt/mcpServer.ts`) | `search_nodes` returns `Store.search` as a JSON list                                          | the `search_nodes` handler and description only                       | ride                             |
-| Function docs (`supabase/functions/point-at/README.md`)                | names `search_nodes` in the list of read tools                                                | § MCP tools, § Manual test procedure                                  | ride                             |
+| Feature area                                                                      | Loop today                                                                                    | Hook point                                                                                                                                                  | Ride / new                       |
+| --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
+| Point At store (`supabase/functions/_shared/pointAt/store.ts`)                    | `Store.search` returns tasks with all words, or the phrase in the title, from `visible_nodes` | new `Store.searchOrNearest` beside it; the SQL in new `taskSearch.ts`                                                                                       | ride — same summaries, same view |
+| Point At MCP tools (`supabase/functions/_shared/pointAt/mcpServer.ts`)            | `search_nodes` returns `Store.search` as a JSON list                                          | the `search_nodes` handler and description; `INSTRUCTIONS`, and the descriptions that point to `read_process` or hold a rule that only the process text had | ride                             |
+| Function docs (`supabase/functions/point-at/README.md`)                           | names `search_nodes` in the list of read tools                                                | § MCP tools, § Manual test procedure                                                                                                                        | ride                             |
+| Process text (`documentation/DOC_POINT_AT_PROCESS.md`, generated `processDoc.ts`) | § 8 says agents read it first                                                                 | § 8 and the change log                                                                                                                                      | ride                             |
+| Agent context page (`src/features/agent-context/`)                                | caption says the document is read first                                                       | the caption and README line                                                                                                                                 | ride                             |
 
 Overrun rule (skill-loop D51): a diff that touches a feature area **not** in this table stops the lap.
 
@@ -61,12 +63,12 @@ Overrun rule (skill-loop D51): a diff that touches a feature area **not** in thi
 
 ## Size
 
-S — three files in one feature area plus tests; no migration, no package.
+S — one feature area and a caption in its direct neighbor, plus tests; no migration, no package.
 Cut into laps: none (already the first slice of `mcp-system`)
 
 ## Decisions
 
-DECISIONS.md rows D1–D8; no conflict with a recorded decision.
+DECISIONS.md rows D1–D10; no conflict with a recorded decision.
 Claim check: 9 confirmed · 1 refuted (corrected) · 0 unverifiable
 
 ## Plan
@@ -75,7 +77,7 @@ Applicable rules: `cloud-functions` (manual deploy, test procedure in the README
 
 Acceptance test: `supabase/functions/_shared/pointAt/taskSearch.test.ts`
 
-1. Write the failing tests: order, note, nothing found, all words unchanged, exclusion, filler words, two other viewers — gate: they fail for the missing method.
+1. Write the failing tests: order, note, nothing found, all words without a note, exclusion, filler words, two other viewers — gate: they fail for the missing method.
 2. `taskSearch.ts`: pick the best ids from `visible_nodes`; `Store.searchOrNearest` loads their summaries in that order — gate: acceptance test, `pnpm type-check`.
 3. Handler and description in `mcpServer.ts`; README — gate: full tooling gate list.
 

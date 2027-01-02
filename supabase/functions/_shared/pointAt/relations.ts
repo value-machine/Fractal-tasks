@@ -27,7 +27,7 @@ export const RELATION_MEANING: Record<RelationType, { out: string; in: string; r
   also_serves: {
     out: "also serves",
     in: "is also served by",
-    rule: "Credit across goals; never drives splitting.",
+    rule: "Credit across goals; never drives splitting. A private task can serve a public goal; others then see only a count.",
   },
   alternative_to: {
     out: "is an alternative to",
