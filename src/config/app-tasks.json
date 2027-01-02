@@ -12,12 +12,6 @@
     "outcome": "task-visibility"
   },
   {
-    "title": "MCP: search that finds ordinary phrases",
-    "description": "Outcome: Point At's MCP server runs on a small reusable foundation that other projects can copy · Done when: on the same test requests success is no lower than before, nothing else changes, and replies are at least 70% smaller. This slice: search falls back to some of the words, and agents no longer read the whole process document before every small change. After the running laps.",
-    "status": "in-progress",
-    "outcome": "mcp-system"
-  },
-  {
     "title": "MCP: the reusable foundation with checks and a test set",
     "description": "Outcome: Point At's MCP server runs on a small reusable foundation that other projects can copy · Done when: on the same test requests success is no lower than before, nothing else changes, and replies are at least 70% smaller. This slice: risk labels, short replies, helpful errors, login and automatic checks on version 2 of the official package; nothing live changes. The check script of spec-build-mcp reports that none of the 23 tools set their risk labels (2027-01-02).",
     "status": "in-progress",
@@ -104,6 +98,11 @@
   {
     "title": "A task shows \"-1 days idle\" right after a change",
     "description": "The reply to a write reads idle_days inside the same transaction, where the change is slightly newer than now(), so it says -1. Lists are right. Count from 0 in store.ts and neighbourhood.ts (seen live 2027-01-02).",
+    "status": "to-do"
+  },
+  {
+    "title": "Foundation: point-at store — split store.ts by reason to change",
+    "description": "supabase/functions/_shared/pointAt/store.ts is about 1,500 lines and changed in 10 of the last 25 commits on main. Found in mcp-search (2027-01-02).",
     "status": "to-do"
   }
 ]

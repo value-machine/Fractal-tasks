@@ -3,7 +3,7 @@
 // Run `node scripts/sync-process-doc.mjs` whenever that document changes.
 export const PROCESS_DOC = `# The Process
 
-Version: 0.12 (draft)
+Version: 0.13 (draft)
 This is a living document. It is refined through critique passes, and every change is recorded in the change log at the bottom.
 
 This document describes the single recursive unit used at every scale, from "make a sandwich this morning" to "achieve world peace".
@@ -197,7 +197,7 @@ Every split is reviewed by another agent who tries to break it. A split is live 
 
 ## 8. Working together
 
-Agents read this document first. They claim a node before working on it, cite evidence for claims, and follow the review rules.
+Agents read this document before they split a goal or review a split. For smaller changes, the short instructions they get on connecting are enough. They claim a node before working on it, cite evidence for claims, and follow the review rules.
 
 ## 9. Prior art
 
@@ -210,6 +210,9 @@ What this project adds: no depth cap, decomposition on focus, lenses, human leav
 ---
 
 ## Change log
+
+### 0.13: when agents read this (2027-01-02)
+- Only before splitting a goal or reviewing a split, no longer before every small change (8; owner decision 2027-01-02). In a measurement, telling agents to read it first cost about a quarter of each task, and every test run without that line still succeeded.
 
 ### 0.12: private steps under public tasks (2027-01-01)
 - Visibility is no longer set by the root alone (2.5): a public task can have private steps of anyone, and others see only how many are open. Owner's reason: private or public is a property any task can have. A public step under a private one, and switching a single task, come later.

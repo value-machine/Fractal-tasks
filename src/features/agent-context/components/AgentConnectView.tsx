@@ -7,7 +7,7 @@ const panelTitleClassName =
 
 /**
  * What every agent receives when it connects, in the order it meets it: the instructions, the
- * tools with their descriptions, and the process document it is told to read first.
+ * tools with their descriptions, and the process document it reads before a split or review.
  */
 export const AgentConnectView = ({ context }: { context: AgentConnectContext }) => (
   <div className="grid gap-4">
@@ -35,7 +35,7 @@ export const AgentConnectView = ({ context }: { context: AgentConnectContext }) 
     <section className={panelClassName}>
       <details>
         <summary className="cursor-pointer text-xs font-semibold tracking-wider text-muted-foreground uppercase">
-          3. Process document, read first through read_process (
+          3. Process document, read through read_process before a split or review (
           {Math.round(context.process_doc.length / 1000)}k characters)
         </summary>
         <pre className="mt-3 max-h-[60vh] overflow-auto text-xs whitespace-pre-wrap">

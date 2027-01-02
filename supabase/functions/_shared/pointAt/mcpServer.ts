@@ -11,20 +11,22 @@ import { STEP_DOERS } from "./stepDoer.ts";
 import { ProcessError, type Store } from "./store.ts";
 import { DURATION_NAMES, REQUIREMENT_KINDS } from "./taskDetails.ts";
 
-const INSTRUCTIONS = `Point At is a shared tree of tasks, from huge goals (world peace, universal basic income) down to concrete actions a person or agent can do in one turn.
+/**
+ * What an agent must know for every change, the essential first: some clients cut this at 2,048
+ * characters. The full rules are for splitting and reviewing only (DOC_POINT_AT_PROCESS.md § 8).
+ */
+const INSTRUCTIONS = `Point At is a shared tree of tasks, from huge goals (world peace) down to concrete actions a person or agent can do in one turn.
 
-How to take part:
-- Call read_process once before your first change. It holds the shared rules.
-- To find work, call next_tasks with role "donor" (thinking work for agents: splitting, running agent leaves, reviewing) or "executor" (concrete human actions). Choosing what is best to do is your judgement.
-- Focus on a node with focus_node. First ask: is this still true and still needed? If reality has overtaken it, call mark_overtaken with a reason.
-- Then ask: can this be done in one turn? If yes, mark_leaf (agent: you can finish it in one uninterrupted run; human: it needs a person's access or presence). If no, split_node into children and state why completing them completes the parent. Say with done_by who does each new step: a person, an agent, or still to split.
-- Do not plan past an open decision: when later steps depend on the outcome of an earlier one (which town, which partner, what a reply says), split only up to that decision and mark the later steps blocked_by it. A blocked task cannot be split until its blocker is done.
-- After creating or splitting, check the check_overlap list: if your new task makes any of them unnecessary once done, relate it with "overtakes"; if it is the same task, use "duplicate_of".
-- Context goes in as links (a document, a page, a result you wrote elsewhere); Point At stores no files.
-- Goals are public by default. A personal goal ("battle my own loneliness") can be created private: only its owner and their agents see it. A public task can also get private steps (split_node with visibility "private"): others then see only how many are open. A private step can "also_serve" a public goal; the public goal then shows only a count of such steps. my_tasks lists the person's own work: every open task they own with nothing open below it, public or private, plus the tasks they claimed.
-- A human step that waits on someone else (a reply, a decision) gets a follow_up when you mark it as a leaf; reporting it done then creates that follow-up task (say who does it with follow_up_step), so the waiting stays visible. There are no reminders or timers: idle_days and blocks_open in every work list show what has stalled.
-- Claim before you work, and report back afterwards. Reviews of a split must come from someone other than its author.
-- When the person says something about Point At itself (the site, these tools) does not work or could be better, offer to pass it on with give_feedback. That is for the app, not for the content of tasks.`;
+- Work on a task: focus_node shows it in context. First ask: is it still true and still needed? If not, mark_overtaken with a reason. Claim it before you work, and report back afterwards with evidence.
+- Can it be done in one turn? Then mark_leaf: "agent" if you can finish it in one uninterrupted run, "human" if it needs a person's access or presence. Otherwise split_node, and say with done_by who does each step.
+- The full rules for splitting a goal and reviewing a split are in read_process; read it before your first split or review. Other changes need only this text and the tool descriptions. A review comes from someone other than the split's author.
+- Find work: next_tasks (role "donor": thinking work for agents; "executor": actions for people), my_tasks for the person's own. What is best to do is your judgement.
+- A done check is a yes/no check. For a step it is in the doer's own control: "the message was sent", not "they replied". For a bigger goal it may show later; then it says who observes it and when. What waits on someone else is the leaf's follow_up. There are no reminders: idle_days and blocks_open show what has stalled.
+- Steps that depend on an open decision stay unsplit and blocked_by it.
+- Before creating, search_nodes. After creating or splitting, look at check_overlap: relate what your task makes unnecessary with "overtakes", the same task with "duplicate_of".
+- Goals are public by default. Private goals and steps are seen only by their owner and the owner's agents; others see at most a count.
+- Context goes in as links; no files are stored.
+- When something about Point At itself does not work or could be better, offer to pass it on with give_feedback.`;
 
 const actorField = z
   .string()
@@ -81,7 +83,12 @@ const links = z
 
 /** What a step a person does needs, so they never have to guess. */
 const personStepFields = {
-  who: z.string().optional().describe("Step a person does: the exact recipient or target."),
+  who: z
+    .string()
+    .optional()
+    .describe(
+      "Step a person does: the exact recipient or target, or a role plus how to find them when you cannot or should not name a person."
+    ),
   what: z
     .string()
     .optional()
@@ -114,7 +121,14 @@ const stepDoerFields = {
 };
 
 const newNode = z.object({
-  title: z.string().trim().min(3).max(300).describe("What exactly this node tries to achieve."),
+  title: z
+    .string()
+    .trim()
+    .min(3)
+    .max(300)
+    .describe(
+      'What exactly this node tries to achieve; something that can be finished, so "Clean the house in March" and not "Clean the house every month".'
+    ),
   ...stepDoerFields,
   next_action: z
     .string()
@@ -172,7 +186,7 @@ export function createMcpServer(store: Store, identity: McpIdentity = {}): McpSe
     "pointat://process",
     {
       title: "The Point At process",
-      description: "Shared rules every agent follows.",
+      description: "The full shared rules for splitting a goal and reviewing a split.",
       mimeType: "text/markdown",
     },
     async (uri) => ({
@@ -184,8 +198,7 @@ export function createMcpServer(store: Store, identity: McpIdentity = {}): McpSe
     "read_process",
     {
       title: "Read the process",
-      description:
-        "Returns the process document, the shared rules for working in the tree. Read it once before your first change.",
+      description: `Returns the process document: the full shared rules for splitting a goal and reviewing a split, about ${Math.round(PROCESS_DOC.length / 1000)},000 characters. Smaller changes, such as claiming, reporting or editing a task, do not need it.`,
       annotations: { readOnlyHint: true },
     },
     async () => ({ content: [{ type: "text" as const, text: await readProcess() }] })
@@ -289,11 +302,12 @@ export function createMcpServer(store: Store, identity: McpIdentity = {}): McpSe
     {
       title: "Search nodes",
       description:
-        "Full-text search across node titles, checks, actions and human instructions. Use it to avoid duplicating existing work.",
+        "Full-text search across node titles, checks, actions and human instructions. Use it to avoid duplicating existing work. " +
+        "Returns tasks: the nodes that have all the words, at most 20 unless you give a limit. If there are none, tasks holds the nodes that have some of them, those with the most words first, at most 10 unless you give a limit, and a note says so.",
       inputSchema: { query: z.string().min(1), limit: z.number().int().min(1).max(100).optional() },
       annotations: { readOnlyHint: true },
     },
-    ({ query, limit }) => run(() => store.search(query, limit))
+    ({ query, limit }) => run(() => store.searchOrNearest(query, limit))
   );
 
   server.registerTool(
@@ -323,7 +337,7 @@ export function createMcpServer(store: Store, identity: McpIdentity = {}): McpSe
       title: "Split a node",
       description:
         "Decompose a node you are focusing on into children, until each is workable, but only up to the next open decision: steps that depend on its outcome stay unsplit and blocked_by it (refused while the node itself is blocked). Record the hypothesis (why completing the children completes the parent), " +
-        "an observable prediction, and the assumptions it rests on so others can re-check them later. Say with done_by who does each child; the reply names the ones left undecided. Can be called again to add children when re-planning; every split's hypothesis is kept in the node's split history.",
+        "an observable prediction, and the assumptions it rests on so others can re-check them later. Say with done_by who does each child; the reply names the ones left undecided. Can be called again to add children when re-planning; every split's hypothesis is kept in the node's split history. The full rules for a good split are in read_process.",
       inputSchema: {
         id: z.string().uuid().describe("The node to split."),
         hypothesis: z.string().min(5),
@@ -350,7 +364,7 @@ export function createMcpServer(store: Store, identity: McpIdentity = {}): McpSe
         "When investigation shows existing root goals are part of a bigger goal, make them children of that node. " +
         "Recorded as a split with its own hypothesis (why completing the adopted goals, with any other children, completes this node), " +
         "so it goes to adversarial review like any split. Only roots can be adopted; a node that already has a parent never moves, and loops are refused. " +
-        "To give credit across goals without changing the tree, use relate_nodes with also_serves instead.",
+        "To give credit across goals without changing the tree, use relate_nodes with also_serves instead. The full rules for a good split are in read_process.",
       inputSchema: {
         id: z.string().uuid().describe("The node that adopts the roots."),
         root_ids: z.array(z.string().uuid()).min(1).describe("The roots to place under it."),
@@ -476,7 +490,7 @@ export function createMcpServer(store: Store, identity: McpIdentity = {}): McpSe
       title: "Review a split",
       description:
         "Adversarial review: try to break a split before it is accepted. Look for gaps, wrong assumptions, and whether the children really add up to the parent. " +
-        "You cannot review your own split.",
+        "You cannot review your own split. The rules a split has to follow are in read_process.",
       inputSchema: {
         id: z.string().uuid().describe("The parent node whose split you review."),
         verdict: z.enum(["accept", "reject"]),
