@@ -1,5 +1,6 @@
 import { Badge } from "@/components/common/Badge";
 import { cn } from "@/shared/utils/cn";
+import { describePrivateSteps } from "@/shared/utils/describePrivateSteps";
 import type { GoalNode, GoalStatus } from "@/features/goal-tree/types/goalTree.types";
 import { GOAL_STATUS_LABELS } from "@/features/goal-tree/types/goalTreeLabels";
 
@@ -75,10 +76,16 @@ export const GoalProgress = ({ closed, total }: { closed: number; total: number 
   );
 };
 
-/** Marks a private goal: only its owner and their agents see it. Nothing for public goals. */
+/** How many open steps other people keep private, so a task never looks finished by mistake. */
+export const GoalPrivateSteps = ({ open }: { open: number | undefined }) => {
+  const text = describePrivateSteps(open);
+  return text && <span title="Only the people who added them see what they are">{text}</span>;
+};
+
+/** Marks a private task: only its owner and their agents see it. Nothing for public ones. */
 export const GoalPrivatePill = ({ visibility }: { visibility: GoalNode["visibility"] }) =>
   visibility === "private" ? (
-    <Badge variant="outline" title="Only you and your agents see this goal">
+    <Badge variant="outline" title="Only you and your agents see this">
       Private
     </Badge>
   ) : null;

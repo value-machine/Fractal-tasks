@@ -9,6 +9,7 @@ import { describeGoalDuration, isGoalClosed } from "@/features/goal-tree/types/g
 import {
   GoalLeafPill,
   GoalPrivatePill,
+  GoalPrivateSteps,
   GoalProgress,
   GoalStatusDot,
   GoalStatusPill,
@@ -38,6 +39,7 @@ const GoalTileFacts = ({ node }: { node: GoalNodeSummary }) => {
       <GoalLeafPill leafType={node.leaf_type} />
       <GoalPrivatePill visibility={node.visibility} />
       <GoalProgress closed={node.done_child_count} total={node.child_count} />
+      <GoalPrivateSteps open={node.unseen_open_child_count} />
       {notSplit && <span>Not split yet</span>}
       {node.duration_minutes !== null && <span>{describeGoalDuration(node.duration_minutes)}</span>}
       {node.claimed_by && <span>Claimed by {node.claimed_by}</span>}

@@ -44,6 +44,16 @@ const summary = (overrides: Partial<GoalNodeSummary>): GoalNodeSummary => ({
 });
 
 describe("GoalTile", () => {
+  it("should say how many private steps are open when every visible step is closed", () => {
+    const node = summary({ status: "done", child_count: 1, done_child_count: 1 });
+    const { rerender } = renderWithProviders(
+      <GoalTile node={{ ...node, unseen_open_child_count: 1 }} />
+    );
+    expect(screen.getByText("1 private step open")).toBeInTheDocument();
+    rerender(<GoalTile node={node} />);
+    expect(screen.queryByText(/private step/)).not.toBeInTheDocument();
+  });
+
   it("should link to the node page and show nested children when the goal is split", () => {
     const node: GoalNodeWithChildren = {
       ...summary({

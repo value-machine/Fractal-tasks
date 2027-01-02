@@ -37,7 +37,10 @@ const GoalSection = ({ group }: { group: MyStepGroup }) => (
       {group.steps.map((step) => (
         <div key={step.id} className="grid gap-1.5 sm:grid-cols-[1fr_auto] sm:items-center">
           <GoalRow item={{ ...step, why: describeMyStep(step) }} />
-          <div className="justify-self-end">
+          <div className="flex items-center gap-2 justify-self-end">
+            {step.visibility !== group.visibility && (
+              <GoalPrivatePill visibility={step.visibility} />
+            )}
             <OpenInAgentButton
               prompt={taskHandoffPrompt(step)}
               about={step.title}

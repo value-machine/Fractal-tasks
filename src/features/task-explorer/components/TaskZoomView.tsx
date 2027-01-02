@@ -9,6 +9,7 @@ import {
   type ExplorerTask,
 } from "@/features/task-explorer/types/taskExplorer.types";
 import { cn } from "@/shared/utils/cn";
+import { describePrivateSteps } from "@/shared/utils/describePrivateSteps";
 
 export interface TaskZoomViewProps {
   focusId: string;
@@ -31,27 +32,31 @@ const dotClass = (t: ExplorerTask): string => {
 };
 
 /** A task too small for its card but large enough to read: status, title, and whether it's yours. */
-const TitleCard = ({ task, mine }: { task: ExplorerTask; mine: boolean }) => (
-  <div
-    className={cn(
-      "flex size-full flex-col gap-[4cqw] overflow-hidden rounded-[6cqw] border bg-card p-[7cqw] text-card-foreground elevation-sm",
-      mine && "ring-2 ring-primary"
-    )}
-  >
-    <div className="flex h-[9cqw] shrink-0 items-center gap-[3cqw] text-[6cqw] text-muted-foreground">
-      <span className={cn("size-[5cqw] shrink-0 rounded-full", dotClass(task))} />
-      {mine && <span className="font-semibold text-primary">Yours</span>}
-    </div>
-    <p
+const TitleCard = ({ task, mine }: { task: ExplorerTask; mine: boolean }) => {
+  const privateSteps = describePrivateSteps(task.unseen_open_child_count);
+  return (
+    <div
       className={cn(
-        "m-0 line-clamp-(--zoom-title-lines) font-heading text-[8.5cqw] leading-tight font-semibold",
-        task.status === "overtaken" && "text-muted-foreground line-through"
+        "flex size-full flex-col gap-[4cqw] overflow-hidden rounded-[6cqw] border bg-card p-[7cqw] text-card-foreground elevation-sm",
+        mine && "ring-2 ring-primary"
       )}
     >
-      {task.title}
-    </p>
-  </div>
-);
+      <div className="flex h-[9cqw] shrink-0 items-center gap-[3cqw] text-[6cqw] text-muted-foreground">
+        <span className={cn("size-[5cqw] shrink-0 rounded-full", dotClass(task))} />
+        {mine && <span className="font-semibold text-primary">Yours</span>}
+        {privateSteps && <span className="truncate">{privateSteps}</span>}
+      </div>
+      <p
+        className={cn(
+          "m-0 line-clamp-(--zoom-title-lines) font-heading text-[8.5cqw] leading-tight font-semibold",
+          task.status === "overtaken" && "text-muted-foreground line-through"
+        )}
+      >
+        {task.title}
+      </p>
+    </div>
+  );
+};
 
 const cardShell =
   "absolute top-0 left-0 origin-top-left opacity-0 will-change-transform [contain:layout_paint]";

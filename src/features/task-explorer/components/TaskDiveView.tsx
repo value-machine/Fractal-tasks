@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { cn } from "@/shared/utils/cn";
+import { describePrivateSteps } from "@/shared/utils/describePrivateSteps";
 import type {
   TaskExplorerNode,
   TaskExplorerStatus,
@@ -30,6 +31,7 @@ const KIND = { human: "for a person", agent: "for an agent" } as const;
 function describe(t: TaskExplorerNode): string {
   const parts = [
     t.child_count ? `${t.child_count} parts` : t.leaf_type ? KIND[t.leaf_type] : "not split yet",
+    describePrivateSteps(t.unseen_open_child_count),
     t.claimed_by ? `${t.claimed_by} is on it` : "",
     t.idle_days >= 3 && t.status !== "done" ? `still for ${t.idle_days} days` : "",
     t.blocks_open ? `${t.blocks_open} waiting on it` : "",

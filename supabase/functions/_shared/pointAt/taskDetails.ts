@@ -116,8 +116,8 @@ export interface Estimate {
 }
 
 /**
- * Rough total time of a task's open leaves, so a higher node shows the sum of its parts instead of
- * its own guess. Leaves without an estimate are counted separately.
+ * Rough total time of a task's open leaves that the viewer can see, so a higher node shows the
+ * sum of its parts instead of its own guess. Leaves without an estimate are counted separately.
  */
 export async function estimateBelow(db: Db, nodeId: string): Promise<Estimate> {
   const [row] = await db.query<Estimate>(
@@ -129,7 +129,7 @@ export async function estimateBelow(db: Db, nodeId: string): Promise<Estimate> {
      select coalesce(sum(n.duration_minutes), 0)::int as open_leaf_minutes,
        count(*)::int as open_leaves,
        count(*) filter (where n.duration_minutes is null)::int as unestimated_leaves
-     from below b join nodes n on n.id = b.id
+     from below b join visible_nodes n on n.id = b.id
      where n.leaf_type is not null and n.status not in ('done','overtaken')`,
     [nodeId]
   );

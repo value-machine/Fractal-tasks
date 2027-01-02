@@ -1,5 +1,6 @@
 import type { Db } from "./db.ts";
 import { ProcessError } from "./processError.ts";
+import { seenSql, type Visibility } from "./visibility.ts";
 
 /**
  * Typed relations between two tasks, beside the split-from tree (nodes.parent_id).
@@ -135,21 +136,21 @@ async function inSameLine(db: Db, a: string, b: string): Promise<boolean> {
 }
 
 /**
- * Tasks that `nodeId` overtakes and that are still open, with every open task below them.
- * Called when `nodeId` is done; the caller closes them.
+ * Tasks that `nodeId` overtakes and that are still open, with every open task below them, as far
+ * as the viewer can see them. Called when `nodeId` is done; the caller closes them.
  */
 export function openOvertakenBy(
   db: Db,
   nodeId: string
-): Promise<{ id: string; title: string }[]> {
-  return db.query<{ id: string; title: string }>(
+): Promise<{ id: string; title: string; visibility: Visibility }[]> {
+  return db.query<{ id: string; title: string; visibility: Visibility }>(
     `with recursive hit as (
        select r.to_id as id from node_relations r where r.from_id = $1 and r.type = 'overtakes'
        union
        select c.id from nodes c join hit h on c.parent_id = h.id
      )
-     select n.id, n.title from hit h join nodes n on n.id = h.id
-     where n.status not in ('done','overtaken')`,
+     select n.id, n.title, n.visibility from hit h join nodes n on n.id = h.id
+     where n.status not in ('done','overtaken') and ${seenSql("n")}`,
     [nodeId]
   );
 }

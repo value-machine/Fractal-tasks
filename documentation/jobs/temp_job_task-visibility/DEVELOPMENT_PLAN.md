@@ -6,9 +6,9 @@
 - **Why:** owner feedback 2027-01-01.
 - **Brief:** `BRIEF.md`
 - **Size:** slice 1 M; the whole outcome is three laps.
-- **Acceptance test:** `ACCEPTANCE_TEST.md`, moved to `supabase/functions/_shared/pointAt/privateSteps.test.ts` as the first build step (14 of 14 fail)
+- **Acceptance test:** `supabase/functions/_shared/pointAt/privateSteps.test.ts` (passes)
 - **Plan review:** Done 2027-01-01 (`plan-review.md`)
-- **Scope / constraints:** HOLD. Build only after `who-does-it` has landed; merge `main` in first and re-read `split`, `startSplit` and the `split_node` input.
+- **Scope / constraints:** built on `main` after `who-does-it` landed (198d470).
 
 ## Slices
 
@@ -74,10 +74,10 @@ REVOKE ALL ON public.visible_node_events, public.visible_node_splits, public.vis
 
 | Phase | Goal | Gate | Status |
 |-------|------|------|--------|
-| 1 | Close L1 to L4 and the `unrelate` gap | leak tests, both viewers | Pending |
-| 2 | Private steps under a public task | acceptance test | Pending |
-| 3 | Counts on the site | component tests, browser check | Pending |
-| 4 | Process doc, tool texts, READMEs | tooling gate list; manual function test per `supabase/functions/point-at/README.md`, repeated on the deployed version | Pending |
+| 1 | Close L1 to L4 and the `unrelate` gap | leak tests, both viewers | Done |
+| 2 | Private steps under a public task | acceptance test | Done |
+| 3 | Counts on the site | component tests, browser check | Done |
+| 4 | Process doc, tool texts, READMEs | tooling gate list; manual function test per `supabase/functions/point-at/README.md` after the deploy | Done; the deployed test is open |
 
 ### Phase 1: no names across visibility
 
@@ -156,7 +156,7 @@ Sources: docs.gitlab.com (confidential issues, manage epics), help.asana.com (pr
 
 Advisory from the plan review, not in the contract:
 
-- Event ids are one global sequence, so gaps hint at hidden activity. Exists today; the site uses the id only as a list key. Recommended in phase 2: number events per task.
+- Event ids are one global sequence, so gaps hint at hidden activity. Exists today; the site uses the id only as a list key. Not done here.
 - `list_feedback` gives a maintainer the task id and sender of feedback sent from a private task. Exists today.
 - Old log lines on private tasks may name other private tasks; the slice 3 views keep them with the owner.
 
@@ -164,3 +164,7 @@ Advisory from the plan review, not in the contract:
 
 | # | Topic | Choice | Precedent? |
 |---|-------|--------|------------|
+| 1 | Child counts | One lateral count per task instead of one per column, and `jit` off per request: compiling the queries took 1.5 s where running them took 30 ms (12,000 tasks) | |
+| 2 | Hidden and missing ids | Every write gives the same answer for both; unexpected server errors are logged and reach the agent as one general sentence | `meta-build-mcp` § Guard on the server |
+| 3 | Switching a goal | The whole tree is locked first, so a step added at the same moment is not missed | |
+| 4 | Finishing a private step under a goal that was never split | No prompt to close the goal | |
