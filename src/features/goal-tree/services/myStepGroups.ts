@@ -15,7 +15,7 @@ type StepKind = "person" | "agent" | "waiting";
 
 /**
  * Who a step is waiting for. A step that is not marked for a person or an agent yet still needs
- * thinking work, which is the agent's.
+ * thinking work (splitting it, or proposing who does it), which is the agent's.
  */
 const stepKind = (step: GoalMyStep): StepKind => {
   if (step.blocked || takenByOther(step)) return "waiting";
@@ -76,5 +76,6 @@ export const describeMyStep = (step: GoalMyStep): string | undefined => {
   if (step.claimed_by_me) return "Claimed by you";
   if (takenByOther(step)) return `Claimed by ${step.claimed_by}`;
   if (step.leaf_type) return undefined;
-  return step.child_count > 0 ? "All parts closed: check it" : "To split";
+  if (step.child_count > 0) return "All parts closed: check it";
+  return step.needs_split ? "To split" : "Not decided who does it";
 };

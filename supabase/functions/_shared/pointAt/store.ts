@@ -28,6 +28,16 @@ import {
   type RelationInput,
 } from "./relations.ts";
 import {
+  checkStepDoers,
+  type LeafType,
+  missingLeafFields,
+  saveStepDoer,
+  type StepDoerInput,
+  undecidedReply,
+  writeLeaf,
+  type UndecidedSteps,
+} from "./stepDoer.ts";
+import {
   estimateBelow,
   REQUIREMENTS_COLUMN,
   saveTaskDetails,
@@ -38,6 +48,7 @@ import {
 } from "./taskDetails.ts";
 
 export { ProcessError };
+export type { LeafType };
 
 /**
  * Domain operations shared by the MCP server and the web API.
@@ -47,7 +58,6 @@ export { ProcessError };
  */
 
 export type Status = "proposed" | "reviewed" | "in_progress" | "done" | "overtaken";
-export type LeafType = "agent" | "human";
 /** What kind of thinking work a donor-view row is. */
 export type DonorKind = "refine" | "run" | "replan" | "review" | "split";
 export type Role = "donor" | "executor";
@@ -67,6 +77,8 @@ export interface Node {
   leaf_how: string | null;
   /** Human leaf: what follows once it is done (e.g. handling a reply); created on "done". */
   leaf_follow_up: string | null;
+  /** Still to split, as an agent said. Without it and without a leaf_type: nobody said. */
+  needs_split: boolean;
   split_hypothesis: string | null;
   split_prediction: string | null;
   split_assumptions: string | null;
@@ -130,7 +142,7 @@ export interface NodeEvent {
 
 const NODE_COLUMNS = `
   n.id, n.parent_id, n.title, n.done_check, n.next_action, n.status, n.leaf_type,
-  n.leaf_who, n.leaf_what, n.leaf_how, n.leaf_follow_up, n.split_hypothesis, n.split_prediction,
+  n.leaf_who, n.leaf_what, n.leaf_how, n.leaf_follow_up, n.needs_split, n.split_hypothesis, n.split_prediction,
   n.split_assumptions, n.split_at, n.labels, n.visibility, claim.claimed_by, claim.claimed_at,
   n.duration_minutes, ${REQUIREMENTS_COLUMN}, ${HYPERLINKS_COLUMN}, n.verification_level, n.overtaken_note, n.unclear_reason, n.created_by,
   n.created_at, n.updated_at`;
@@ -152,19 +164,19 @@ const SUMMARY_SELECT = summarySelect();
 const CLOSED: Status[] = ["done", "overtaken"];
 
 /**
- * Unmarking turns a leaf back into a node to split. Whoever claimed it was going to do the leaf,
- * not split it, so the claim is released with it.
+ * Unmarking turns a leaf back into a node that still has to be split. Whoever claimed it was going
+ * to do the leaf, not split it, so the claim is released with it.
  */
-const UNMARK_LEAF = `, leaf_type = null, leaf_who = null, leaf_what = null, leaf_how = null,
+const UNMARK_LEAF = `, leaf_type = null, leaf_who = null, leaf_what = null, leaf_how = null, leaf_follow_up = null,
+  needs_split = needs_split or leaf_type is not null,
   status = case when status = 'in_progress' then 'proposed' else status end`;
 
-export interface NewNodeInput extends TaskDetailsInput {
+export interface NewNodeInput extends TaskDetailsInput, StepDoerInput {
   title: string;
   /** Root goals only: "private" keeps the goal and everything under it to its owner. */
   visibility?: Visibility;
   /** Replaces the task's links when given. */
   links?: Hyperlink[];
-  done_check?: string | null;
   next_action?: string | null;
   labels?: string[];
 }
@@ -191,6 +203,15 @@ export interface SplitRecord {
   hypothesis: string;
   prediction?: string;
   assumptions?: string;
+}
+
+export interface ReportInput {
+  outcome: "done" | "unclear" | "progress";
+  note?: string;
+  evidence?: string;
+  verification_level?: number;
+  /** Who does the follow-up that "done" creates; its title is the leaf's follow_up. */
+  follow_up_step?: StepDoerInput;
 }
 
 /** One recorded split or adoption of a node. */
@@ -228,6 +249,11 @@ const DONOR_CASES: [string, DonorKind, string][] = [
     "n.status = 'proposed' and n.split_at is not null",
     "review",
     "Split awaiting adversarial review",
+  ],
+  [
+    "n.needs_split and n.leaf_type is null",
+    "split",
+    "Still to split, or confirm as a leaf if it now fits one turn",
   ],
 ];
 const donorCase = (pick: (c: [string, DonorKind, string]) => string, fallback: string) =>
@@ -769,7 +795,8 @@ export class Store {
   async createRoot(
     input: NewNodeInput,
     actor: string
-  ): Promise<NodeSummary & { check_overlap: OverlapCandidate[] }> {
+  ): Promise<NodeSummary & { check_overlap: OverlapCandidate[]; undecided?: UndecidedSteps }> {
+    checkStepDoers([input]);
     return this.db.transaction(async (tx) => {
       const [row] = await tx.query<{ id: string }>(
         `insert into nodes (title, done_check, next_action, labels, created_by, owner_user_id, visibility)
@@ -785,15 +812,21 @@ export class Store {
         ]
       );
       await saveNodeDetails(tx, { nodeId: row.id, input, actor });
+      await saveStepDoer(tx, row.id, input);
       await logEvent(tx, row.id, actor, "created", "Root created");
       const node = await new Store(tx, this.viewer).getNode(row.id);
-      return { ...node, check_overlap: await overlapCandidates(tx, [node]) };
+      return {
+        ...node,
+        check_overlap: await overlapCandidates(tx, [node]),
+        ...undecidedReply([{ node, done_by: input.done_by }]),
+      };
     });
   }
 
   /** Decompose on focus (PROCESS.md 4.1 and 6). Adds children and records the split's hypothesis. */
   async split(parentId: string, input: SplitRecord & { children: NewNodeInput[] }, actor: string) {
     if (!input.children.length) throw new ProcessError("A split needs at least one child.");
+    checkStepDoers(input.children);
     return this.db.transaction(async (tx) => {
       const parent = await new Store(tx, this.viewer).startSplit(parentId, input);
       const ids: string[] = [];
@@ -814,6 +847,7 @@ export class Store {
         );
         ids.push(row.id);
         await saveNodeDetails(tx, { nodeId: row.id, input: child, actor });
+        await saveStepDoer(tx, row.id, child);
         await logEvent(tx, row.id, actor, "created", `Split from "${parent.title}"`);
       }
       await recordSplit(tx, {
@@ -837,6 +871,12 @@ export class Store {
         check_overlap: await overlapCandidates(
           tx,
           children.filter((c) => ids.includes(c.id))
+        ),
+        ...undecidedReply(
+          input.children.map((child, i) => ({
+            node: { id: ids[i], title: child.title },
+            done_by: child.done_by,
+          }))
         ),
       };
     });
@@ -921,7 +961,7 @@ export class Store {
     }
     await this.db.query(
       `update nodes set split_hypothesis = $2, split_prediction = $3, split_assumptions = $4,
-         split_at = now(), status = 'proposed' where id = $1`,
+         split_at = now(), status = 'proposed', needs_split = false where id = $1`,
       [parentId, input.hypothesis, input.prediction ?? null, input.assumptions ?? null]
     );
     return parent;
@@ -944,34 +984,29 @@ export class Store {
   ) {
     const node = await this.getNode(id);
     if (node.child_count > 0) throw new ProcessError("A node with children is not a leaf.");
-    if (CLOSED.includes(node.status)) throw new ProcessError(`Node is ${node.status}.`);
+    assertOpen(node);
     const doneCheck = input.done_check ?? node.done_check;
-    if (!doneCheck) throw new ProcessError("A leaf needs a yes/no done check (done_check).");
-    if (input.type === "human" && !(input.who && input.what && input.how)) {
+    const missing = missingLeafFields(input.type, { ...input, done_check: doneCheck });
+    if (missing.includes("done_check")) {
+      throw new ProcessError("A leaf needs a yes/no done check (done_check).");
+    }
+    if (missing.length) {
       throw new ProcessError("A human leaf needs who, what and how (PROCESS.md 3.3).");
     }
-    await this.db.query(
-      `update nodes set leaf_type = $2, done_check = $3, leaf_who = $4, leaf_what = $5, leaf_how = $6,
-         leaf_follow_up = $7, unclear_reason = null where id = $1`,
-      [
-        id,
-        input.type,
-        doneCheck,
-        input.who ?? null,
-        input.what ?? null,
-        input.how ?? null,
-        input.type === "human" ? input.follow_up?.trim() || null : null,
-      ]
-    );
-    await saveNodeDetails(this.db, { nodeId: id, input, actor });
-    await logEvent(this.db, id, actor, "note", `Marked as ${input.type} leaf`);
-    return this.getNode(id);
+    return this.db.transaction(async (tx) => {
+      await writeLeaf(tx, id, { ...input, done_check: doneCheck });
+      await saveNodeDetails(tx, { nodeId: id, input, actor });
+      await logEvent(tx, id, actor, "note", `Marked as ${input.type} leaf`);
+      return new Store(tx, this.viewer).getNode(id);
+    });
   }
 
   async update(
     id: string,
     patch: Partial<Pick<Node, "title" | "done_check" | "next_action" | "labels">> & {
       leaf_type?: null;
+      /** Record that the step still has to be split; markLeaf records the other answers. */
+      done_by?: "split";
       links?: Hyperlink[];
     } & TaskDetailsInput,
     actor: string
@@ -984,29 +1019,41 @@ export class Store {
       labels: patch.labels ?? node.labels,
     };
     const unmark = patch.leaf_type === null;
+    if (patch.done_by === "split") {
+      assertOpen(node);
+      if (node.child_count > 0) throw new ProcessError("This node already has children.");
+      if (node.leaf_type && !unmark) {
+        throw new ProcessError(
+          "Node is marked as a leaf. Pass leaf_type: null as well to unmark it."
+        );
+      }
+    }
     // Editing the node's words is the refinement a bounce-back asks for (PROCESS.md 3.3).
     const refines =
       patch.title !== undefined ||
       patch.done_check !== undefined ||
       patch.next_action !== undefined;
-    await this.db.query(
-      `update nodes set title = $2, done_check = $3, next_action = $4, labels = $5
+    return this.db.transaction(async (tx) => {
+      await tx.query(
+        `update nodes set title = $2, done_check = $3, next_action = $4, labels = $5
          ${refines ? ", unclear_reason = null" : ""}
          ${unmark ? UNMARK_LEAF : ""}
        where id = $1`,
-      [id, next.title, next.done_check, next.next_action, next.labels]
-    );
-    // A claimer was going to do the leaf, not split it (PROCESS.md 0.5), so unmarking ends the claim.
-    if (unmark) await endClaim(this.db, id, "unmarked");
-    await saveNodeDetails(this.db, { nodeId: id, input: patch, actor });
-    await logEvent(this.db, id, actor, "note", `Updated: ${Object.keys(patch).join(", ")}`);
-    return this.getNode(id);
+        [id, next.title, next.done_check, next.next_action, next.labels]
+      );
+      if (patch.done_by === "split") await saveStepDoer(tx, id, { done_by: "split" });
+      // A claimer was going to do the leaf, not split it (PROCESS.md 0.5), so unmarking ends the claim.
+      if (unmark) await endClaim(tx, id, "unmarked");
+      await saveNodeDetails(tx, { nodeId: id, input: patch, actor });
+      await logEvent(tx, id, actor, "note", `Updated: ${Object.keys(patch).join(", ")}`);
+      return new Store(tx, this.viewer).getNode(id);
+    });
   }
 
   /** Claim a task (PROCESS.md 8). `userId` ties the claim to the signed-in contributor. */
   async claim(id: string, actor: string, userId?: string | null) {
     const node = await this.getNode(id);
-    if (CLOSED.includes(node.status)) throw new ProcessError(`Node is ${node.status}.`);
+    assertOpen(node);
     return this.db.transaction(async (tx) => {
       await openClaim(tx, { nodeId: id, actor, userId });
       await tx.query(
@@ -1042,17 +1089,13 @@ export class Store {
    * Report back what happened (PROCESS.md 3.3 and 3.4).
    * done: closes the node at a verification level. unclear: bounce-back to the agents.
    * progress: a note while the work continues.
+   * All or nothing: a step is never closed without the follow-up it promised.
    */
-  async report(
-    id: string,
-    input: {
-      outcome: "done" | "unclear" | "progress";
-      note?: string;
-      evidence?: string;
-      verification_level?: number;
-    },
-    actor: string
-  ) {
+  async report(id: string, input: ReportInput, actor: string) {
+    return this.db.transaction((tx) => new Store(tx, this.viewer).applyReport(id, input, actor));
+  }
+
+  private async applyReport(id: string, input: ReportInput, actor: string) {
     const node = await this.getNode(id);
     if (CLOSED.includes(node.status)) throw new ProcessError(`Node is already ${node.status}.`);
     // Claims are exclusive (PROCESS.md 8): only the claimer reports on a claimed node.
@@ -1061,6 +1104,7 @@ export class Store {
         `Claimed by ${node.claimed_by}; only they can report on it. Ask them, or wait for a release.`
       );
     }
+    checkFollowUpStep(node, input);
 
     if (input.outcome === "unclear") {
       if (!input.note) throw new ProcessError("Say what is unclear (note).");
@@ -1088,13 +1132,18 @@ export class Store {
     await endClaim(this.db, id, "done");
     const overtaken = await this.closeOvertakenBy(node, actor);
     await logEvent(this.db, id, actor, "report", input.note ?? "Done", input.evidence, level);
-    const followUp = node.leaf_follow_up ? await this.createFollowUp(node, actor) : null;
+    const followUp = node.leaf_follow_up
+      ? await this.createFollowUp(node, input.follow_up_step ?? {}, actor)
+      : null;
 
     return {
       node: await this.getNode(id),
       parent_check: followUp ? undefined : await this.parentCheck(node.parent_id),
       ...(overtaken.length ? { overtaken } : {}),
       ...(followUp ? { follow_up: followUp } : {}),
+      ...(followUp
+        ? undecidedReply([{ node: followUp, done_by: input.follow_up_step?.done_by }])
+        : {}),
     };
   }
 
@@ -1104,12 +1153,16 @@ export class Store {
    * blocked by the leaf now wait for the follow-up. No timer: the follow-up's age shows in every
    * work list from then on.
    */
-  private async createFollowUp(leaf: NodeSummary, actor: string): Promise<NodeSummary> {
+  private async createFollowUp(
+    leaf: NodeSummary,
+    doer: StepDoerInput,
+    actor: string
+  ): Promise<NodeSummary> {
     const [row] = await this.db.query<{ id: string }>(
-      `insert into nodes (parent_id, title, labels, created_by, owner_user_id, visibility)
-       select n.parent_id, $2, n.labels, $3, n.owner_user_id, n.visibility from nodes n
+      `insert into nodes (parent_id, title, done_check, labels, created_by, owner_user_id, visibility)
+       select n.parent_id, $2, $4, n.labels, $3, n.owner_user_id, n.visibility from nodes n
        where n.id = $1 returning id`,
-      [leaf.id, leaf.leaf_follow_up, actor]
+      [leaf.id, leaf.leaf_follow_up, actor, doer.done_check ?? null]
     );
     await this.db.query(
       `update node_relations set to_id = $2
@@ -1118,6 +1171,7 @@ export class Store {
            where x.from_id = node_relations.from_id and x.to_id = $2 and x.type = 'blocked_by')`,
       [leaf.id, row.id]
     );
+    await saveStepDoer(this.db, row.id, doer);
     await logEvent(this.db, row.id, actor, "created", `Follow-up of "${leaf.title}"`);
     return this.getNode(row.id);
   }
@@ -1224,6 +1278,21 @@ export class Store {
     await logEvent(this.db, input.fromId, actor, "link", `Removed ${input.type}: ${to.title}`);
     return this.relations(input.fromId);
   }
+}
+
+function assertOpen(node: NodeSummary): void {
+  if (CLOSED.includes(node.status)) throw new ProcessError(`Node is ${node.status}.`);
+}
+
+/** Refuse an answer for a follow-up that is incomplete or that this report will not create. */
+function checkFollowUpStep(node: NodeSummary, input: ReportInput): void {
+  if (!input.follow_up_step) return;
+  if (input.outcome !== "done" || !node.leaf_follow_up) {
+    throw new ProcessError(
+      'This report creates no follow-up, so leave out follow_up_step: it only goes with outcome "done" on a step that has a follow_up.'
+    );
+  }
+  checkStepDoers([{ ...input.follow_up_step, title: node.leaf_follow_up }]);
 }
 
 /**
