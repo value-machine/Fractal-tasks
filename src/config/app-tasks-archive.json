@@ -1,5 +1,11 @@
 [
   {
+    "title": "Planning and checking steps use the MCP skill",
+    "description": "loop-plan and loop-check point to the skill for MCP servers, now named spec-build-mcp.",
+    "status": "done",
+    "outcome": "mcp-system"
+  },
+  {
     "title": "Private steps under a public goal",
     "description": "Outcome: any task can be private or public on its own · Done when: in a tree with a private step under a public goal and a public step under that, every viewer sees the whole tree, and others see only \"Private step\" and counts of what is hidden. This slice: the leaks of private titles through relations and logs are closed, and a signed-in person can add private steps under a public goal. Builds after \"Every step says who does it\" (lap task-visibility).",
     "status": "done",
