@@ -1,5 +1,5 @@
 ---
-name: meta-build-mcp
+name: spec-build-mcp
 description: >-
   Designs, builds, judges or reworks an MCP server so that agents can use it well: which tools to
   offer, names and descriptions, bounded replies, errors that help an agent recover, risk labels,
@@ -11,7 +11,7 @@ description: >-
   (use loop-plan).
 ---
 
-# meta-build-mcp
+# spec-build-mcp
 
 When this skill is done, there is an MCP server (or a verdict on one) that was shaped by what people will ask, tells an agent the truth about every tool, keeps each reply small, guards its data itself, and was tested by letting a model work with it.
 
@@ -26,7 +26,7 @@ The steps use no repo-specific knowledge. To take the skill to another repo, cop
 | In          | What people want to get done through an agent; the data or API behind it; for an existing server its real `tools/list` answer and code                                                                                                                                                                                                                                                                                   |
 | Out         | Server code with its checks and test requests, or a verdict per tool; the design notes the project keeps                                                                                                                                                                                                                                                                                                                 |
 | Calls       | always → [`references/checklist.md`](references/checklist.md) · first server, or unsure what "good" looks like → [`references/worked-example.md`](references/worked-example.md) · before measuring or comparing two versions → [`references/measuring.md`](references/measuring.md) · a choice is disputed, or a fact about a client or the specification is needed → [`references/evidence.md`](references/evidence.md) |
-| Called by   | owner                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| Called by   | [`loop-plan`](../loop-plan/SKILL.md), [`loop-check`](../loop-check/SKILL.md) · owner                                                                                                                                                                                                                                                                                                                                     |
 | Next        | Back to the caller; code lands as a lap                                                                                                                                                                                                                                                                                                                                                                                  |
 | Owner stops | Stop list ([`agent-behavior` rule § When to ask](../../../.claude/rules/agent-behavior.md)): a new dependency, who may do what, what becomes public                                                                                                                                                                                                                                                                      |
 

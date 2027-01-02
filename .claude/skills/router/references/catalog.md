@@ -25,6 +25,7 @@ Decisions: [`DOC_DECISION_LOG.md`](../../../../documentation/DOC_DECISION_LOG.md
 | `spec-check-layer` | built | `layer-consistency-check` |
 | `spec-research-problem` | built | — (new, research-ideate) |
 | `spec-ideate-directions` | built | — (new, research-ideate) |
+| `spec-build-mcp` | built | — (new, mcp-system) |
 | `meta-write-skill` | built | `create-skill` |
 | `meta-audit-harness` | built | `align-harness`, `tighten-harness` |
 | `meta-intake-harness` | built | `update-harness` |
@@ -32,7 +33,6 @@ Decisions: [`DOC_DECISION_LOG.md`](../../../../documentation/DOC_DECISION_LOG.md
 | `meta-learn-lessons` | built | `learn` |
 | `meta-grade-rule` | built | `rule-quality` |
 | `meta-compress-output` | built | `caveman` |
-| `meta-build-mcp` | built | — (new, mcp-system) |
 
 ## Retired without a skill
 

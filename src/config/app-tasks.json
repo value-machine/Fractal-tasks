@@ -1,7 +1,7 @@
 [
   {
     "title": "Public steps under a private one",
-    "description": "Outcome: any task can be private or public on its own · Done when: in a tree with a private step under a public goal and a public step under that, every viewer sees the whole tree, and others see only \"Private step\" and counts of what is hidden. This slice: split_node takes public steps under a private task, and others see a nameless \"Private step\" in the tree, the zoom view, the graph and the path.",
+    "description": "Outcome: any task can be private or public on its own · Done when: in a tree with a private step under a public goal and a public step under that, every viewer sees the whole tree, and others see only \"Private step\" and counts of what is hidden. This slice: split_node takes public steps under a private task, and others see a nameless \"Private step\" in the tree, the zoom view, the graph and the path. Owner decided 2027-01-02: others see a nameless \"Private goal\" on the home page only when it has public steps, and one \"Private step\" per hidden level. Starts after the owner tested the first slice.",
     "status": "to-do",
     "outcome": "task-visibility"
   },
@@ -13,31 +13,31 @@
   },
   {
     "title": "MCP: search that finds ordinary phrases",
-    "description": "Outcome: Point At's MCP server runs on a small reusable foundation that other projects can copy · Done when: on the same test requests success is no lower than before, nothing else changes, and replies are at least 70% smaller. This slice: search falls back to some of the words, and, if the owner agrees, agents no longer read the whole process document before every small change. After the running laps.",
-    "status": "to-do",
+    "description": "Outcome: Point At's MCP server runs on a small reusable foundation that other projects can copy · Done when: on the same test requests success is no lower than before, nothing else changes, and replies are at least 70% smaller. This slice: search falls back to some of the words, and agents no longer read the whole process document before every small change. After the running laps.",
+    "status": "in-progress",
     "outcome": "mcp-system"
   },
   {
     "title": "MCP: the reusable foundation with checks and a test set",
-    "description": "Outcome: Point At's MCP server runs on a small reusable foundation that other projects can copy · Done when: on the same test requests success is no lower than before, nothing else changes, and replies are at least 70% smaller. Waits for the owner's decision on the design. This slice: risk labels, short replies, helpful errors, login and automatic checks on version 2 of the official package; nothing live changes. The check script of meta-build-mcp reports that none of the 23 tools set their risk labels (2027-01-02).",
-    "status": "to-do",
+    "description": "Outcome: Point At's MCP server runs on a small reusable foundation that other projects can copy · Done when: on the same test requests success is no lower than before, nothing else changes, and replies are at least 70% smaller. This slice: risk labels, short replies, helpful errors, login and automatic checks on version 2 of the official package; nothing live changes. The check script of spec-build-mcp reports that none of the 23 tools set their risk labels (2027-01-02).",
+    "status": "in-progress",
     "outcome": "mcp-system"
   },
   {
     "title": "MCP: our tools move onto the foundation",
-    "description": "Outcome: Point At's MCP server runs on a small reusable foundation that other projects can copy · Done when: on the same test requests success is no lower than before, nothing else changes, and replies are at least 70% smaller. Waits for the owner's decision on the design. This slice: every tool name keeps working, old and new clients are both served.",
+    "description": "Outcome: Point At's MCP server runs on a small reusable foundation that other projects can copy · Done when: on the same test requests success is no lower than before, nothing else changes, and replies are at least 70% smaller. This slice: every tool name keeps working, old and new clients are both served.",
     "status": "to-do",
     "outcome": "mcp-system"
   },
   {
     "title": "MCP: rights by account instead of by agent name",
-    "description": "Outcome: Point At's MCP server runs on a small reusable foundation that other projects can copy · Done when: on the same test requests success is no lower than before, nothing else changes, and replies are at least 70% smaller. Waits for the owner's decision on the design. This slice: claims, reports and reviews compare accounts, so nobody approves their own split under another name. Needs a small database change.",
+    "description": "Outcome: Point At's MCP server runs on a small reusable foundation that other projects can copy · Done when: on the same test requests success is no lower than before, nothing else changes, and replies are at least 70% smaller. This slice: claims, reports and reviews compare accounts, not names. Owner decided 2027-01-02: a person's second agent may approve that person's split, and the app shows it was the same person. Needs a small database change.",
     "status": "to-do",
     "outcome": "mcp-system"
   },
   {
     "title": "MCP: accept only logins meant for agents",
-    "description": "Outcome: Point At's MCP server runs on a small reusable foundation that other projects can copy · Done when: on the same test requests success is no lower than before, nothing else changes, and replies are at least 70% smaller. Waits for the owner's decision on the design. This slice: only tokens issued to an agent connection or personal agent tokens, allowed origins, and a limit on calls per person.",
+    "description": "Outcome: Point At's MCP server runs on a small reusable foundation that other projects can copy · Done when: on the same test requests success is no lower than before, nothing else changes, and replies are at least 70% smaller. This slice: only tokens issued to an agent connection or personal agent tokens, allowed origins, and a limit on calls per person.",
     "status": "to-do",
     "outcome": "mcp-system"
   },
