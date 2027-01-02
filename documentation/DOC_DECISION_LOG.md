@@ -7,6 +7,14 @@ History of the decisions jobs made: what was chosen, what was rejected, and why.
 - **Who writes it:** `loop-ship` appends the lap's closed rows from its scratch `DECISIONS.md` in the ship commit ([`loop-ship`](../.agents/skills/loop-ship/SKILL.md)). Earlier job logs were deleted in #16; only the ones still cited are restored below from `a920c0d^`.
 - **`Lessons:` lines:** a lesson persisted during a job adds `Lessons: Lesson-scope: <repo|harness> — <file § section>` to that job's section ([`meta-learn-lessons`](../.agents/skills/meta-learn-lessons/references/lesson-procedure.md) § 4). `harness` marks a lesson any fork of the harness could use; adoption guides gather those lines.
 
+## clear-cache — claude/clear-cache
+
+| id | topic | status | choice | source | notes |
+|----|-------|--------|--------|--------|-------|
+| D1 | how the previous person's data goes | closed | a new query client and remounted views per signed-in person | loop-refine | clear-winner; also covers placeholders, requests in flight, mutations and drawn canvases, for any later query too. Considered: `clear()` on change (mounted views keep their rows), `resetQueries()` (TanStack reuses a showing `keepPreviousData` placeholder), user id in every key (each new query must remember it) |
+| D2 | public data at a change of user | closed | goes too, and loads again | loop-refine | clear-winner; the same answers mix public and private rows. Considered: keep public rows |
+| D3 | first known user on a page load | closed | not a change: the cache stays | loop-refine | clear-winner; otherwise every page load fetches twice |
+
 ## mcp-feedback — claude/mcp-feedback
 
 Feedback about the app arrives through MCP and is settled there; the backlog stays in the repo.

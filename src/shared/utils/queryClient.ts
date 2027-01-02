@@ -37,6 +37,3 @@ export const createQueryClient = (): QueryClient =>
       },
     },
   });
-
-/** Singleton QueryClient for app-wide use (e.g. logout cache clear). */
-export const queryClient = createQueryClient();

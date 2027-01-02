@@ -66,8 +66,9 @@ function AppContent() {
   // preload stays silent here; opening a task reports it.
   useEffect(() => whenIdle(() => void importGoalNodePage().catch(() => undefined)), []);
 
+  // Remounts when the signed-in person changes; the router and the sign-in callback above do not.
   return (
-    <>
+    <QueryProvider>
       {!isTasksRoute && <Topbar />}
       <div className={isTasksRoute ? undefined : "pt-toolbar"}>
         <QueryErrorBoundary onError={reportRenderError}>
@@ -96,20 +97,18 @@ function AppContent() {
       </div>
       <DevTasksFab />
       <QueryDevtoolsGate />
-    </>
+    </QueryProvider>
   );
 }
 
 function App() {
   return (
     <ColorModeProvider>
-      <QueryProvider>
-        <AuthProvider>
-          <BrowserRouter>
-            <AppContent />
-          </BrowserRouter>
-        </AuthProvider>
-      </QueryProvider>
+      <AuthProvider>
+        <BrowserRouter>
+          <AppContent />
+        </BrowserRouter>
+      </AuthProvider>
     </ColorModeProvider>
   );
 }

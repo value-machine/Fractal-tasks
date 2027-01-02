@@ -1,5 +1,16 @@
 [
   {
+    "title": "How to build a good MCP: research, reusable system and skill",
+    "description": "Eight research agents, a measured prototype and a design (documentation/jobs/temp_job_mcp-system), and the reusable skill meta-build-mcp. The rebuild of our own server follows as slices of the same outcome (2027-01-01).",
+    "status": "done",
+    "outcome": "mcp-system"
+  },
+  {
+    "title": "Clear a person's cached tasks when their session ends",
+    "description": "Reproduced: after an expired session, a sign-out in another tab or an account switch, private rows stayed on the home list. Every signed-in person now has their own query cache (QueryProvider) and any change of person starts an empty one (2027-01-01).",
+    "status": "done"
+  },
+  {
     "title": "Feedback through the MCP",
     "description": "give_feedback, list_feedback and update_feedback on the point-at MCP server: a signed-in person's agent sends feedback about the app, a maintainer's agent turns it into backlog tasks, and the sender sees what became of it (2026-12-29).",
     "status": "done"

@@ -38,6 +38,7 @@ Returns:
 - Requires Supabase configured (`isSupabaseConfigured()`). If not, `loading` becomes `false` and handlers no-op.
 - The app never creates anonymous sessions; an anonymous Supabase user (if one exists) is still treated as logged out (`user === null`).
 - Session is initialized on mount and kept in sync via `useAuthStateSubscription`.
+- When the signed-in person changes, however the session ended, `QueryProvider` starts an empty query cache and remounts the views (`documentation/DOC_TANSTACK_QUERY.md` § Auth Boundary); `logout` itself only signs out. A sign-out on another device is noticed at the next token refresh.
 - Context value and auth handlers are memoized so consumers re-render only when `user`, `loading`, `error`, or handler identity changes.
 
 ### User feedback policy
