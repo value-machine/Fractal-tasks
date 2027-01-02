@@ -1,5 +1,11 @@
 [
   {
+    "title": "MCP: search that finds ordinary phrases",
+    "description": "Outcome: Point At's MCP server runs on a small reusable foundation that other projects can copy · Done when: on the same test requests success is no lower than before, nothing else changes, and replies are at least 70% smaller. This slice: search falls back to some of the words, and agents no longer read the whole process document before every small change.",
+    "status": "done",
+    "outcome": "mcp-system"
+  },
+  {
     "title": "Planning and checking steps use the MCP skill",
     "description": "loop-plan and loop-check point to the skill for MCP servers, now named spec-build-mcp.",
     "status": "done",
