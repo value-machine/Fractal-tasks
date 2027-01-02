@@ -64,7 +64,9 @@ describe("myStepGroups", () => {
   });
 
   it("should say what a step needs when it is not marked for anyone", () => {
-    expect(describeMyStep(step("a"))).toBe("To split");
+    expect(describeMyStep(step("a", { needs_split: true }))).toBe("To split");
+    expect(describeMyStep(step("a", { needs_split: false }))).toBe("Not decided who does it");
+    expect(describeMyStep(step("a"))).toBe("Not decided who does it");
     expect(describeMyStep(step("a", { child_count: 2 }))).toBe("All parts closed: check it");
     expect(describeMyStep(step("a", { leaf_type: "human" }))).toBeUndefined();
   });

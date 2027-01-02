@@ -1,5 +1,10 @@
 [
   {
+    "title": "Every step says who does it",
+    "description": "split_node, create_root and report take done_by (person, agent or split); a step without an answer is saved and named in the reply, my_tasks asks for the missing ones, and nodes.needs_split remembers that a step is still too big (2027-01-01).",
+    "status": "done"
+  },
+  {
     "title": "How to build a good MCP: research, reusable system and skill",
     "description": "Eight research agents, a measured prototype and a design (documentation/jobs/temp_job_mcp-system), and the reusable skill meta-build-mcp. The rebuild of our own server follows as slices of the same outcome (2027-01-01).",
     "status": "done",

@@ -15,6 +15,13 @@ const MIGRATIONS_DIR = join(import.meta.dirname, "../../../migrations");
 /** Only the Point At migrations: the others need Supabase's auth schema. */
 const POINT_AT_MIGRATION = /_point_at_.*\.sql$/;
 
+/** Sign-in accounts that owners and contributors refer to; safe to call before every test. */
+export async function addAuthUsers(db: Db, ...ids: string[]): Promise<void> {
+  await db.query("insert into auth.users (id) select unnest($1::uuid[]) on conflict do nothing", [
+    ids,
+  ]);
+}
+
 type Runner = Pick<PGlite | Transaction, "query">;
 
 function wrap(runner: Runner, transaction: Db["transaction"], close: Db["close"]): Db {

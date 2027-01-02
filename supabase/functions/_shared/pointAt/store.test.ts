@@ -6,7 +6,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import type { Db } from "./db.ts";
-import { createMigratedPglite } from "./pgliteDb.ts";
+import { addAuthUsers, createMigratedPglite } from "./pgliteDb.ts";
 import { myTaskList } from "./myTaskList.ts";
 import { NEIGHBOURHOOD_PER_PARENT } from "./neighbourhood.ts";
 import { MY_STEPS_LIMIT, ProcessError, Store, type MyStep } from "./store.ts";
@@ -405,10 +405,7 @@ describe("private goals", () => {
   const as = <T,>(viewer: string | null, fn: (s: Store) => Promise<T>) => Store.as(db, viewer, fn);
 
   beforeEach(async () => {
-    await db.query("insert into auth.users (id) values ($1), ($2) on conflict do nothing", [
-      ALICE_ID,
-      BOB_ID,
-    ]);
+    await addAuthUsers(db, ALICE_ID, BOB_ID);
   });
 
   async function alicesPrivateGoal() {

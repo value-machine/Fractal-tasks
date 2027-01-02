@@ -1,10 +1,5 @@
 [
   {
-    "title": "Every step says who does it",
-    "description": "split_node, create_root and report record whether a person or an agent does a new step, or that it must be split further, so My tasks opens on what the person can do. In progress since 2027-01-01 (lap who-does-it).",
-    "status": "in-progress"
-  },
-  {
     "title": "Private steps under a public goal",
     "description": "Outcome: any task can be private or public on its own · Done when: in a tree with a private step under a public goal and a public step under that, every viewer sees the whole tree, and others see only \"Private step\" and counts of what is hidden. This slice: the leaks of private titles through relations and logs are closed, and a signed-in person can add private steps under a public goal. Builds after \"Every step says who does it\" (lap task-visibility).",
     "status": "in-progress",
@@ -105,6 +100,11 @@
   {
     "title": "Deleting an account that owns private tasks fails",
     "description": "A database rule refuses private tasks without an owner, so deleting such an account gives an error. Found while planning task-visibility (2027-01-01).",
+    "status": "to-do"
+  },
+  {
+    "title": "Foundation: Point At tests — one database setup helper",
+    "description": "The same database setup block is written out in four Point At test files under supabase/functions/_shared/pointAt. Move it into one helper at the next change to one of them (code-style rule F2).",
     "status": "to-do"
   }
 ]

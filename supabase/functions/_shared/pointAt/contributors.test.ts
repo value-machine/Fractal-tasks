@@ -12,7 +12,7 @@ import {
   revokeAgentToken,
 } from "./contributors.ts";
 import type { Db } from "./db.ts";
-import { createMigratedPglite } from "./pgliteDb.ts";
+import { addAuthUsers, createMigratedPglite } from "./pgliteDb.ts";
 import { Store } from "./store.ts";
 
 let db: Db;
@@ -27,10 +27,7 @@ beforeAll(async () => {
 afterAll(async () => db.close());
 beforeEach(async () => {
   await reset();
-  await db.query("insert into auth.users (id) values ($1), ($2) on conflict do nothing", [
-    ALICE,
-    BOB,
-  ]);
+  await addAuthUsers(db, ALICE, BOB);
 });
 
 describe("agent tokens", () => {
